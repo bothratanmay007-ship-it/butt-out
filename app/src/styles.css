@@ -270,3 +270,4 @@ a.btn.fire { color: #fff; }
 .mock-list span { color: var(--ink2); }
 .copyrow { display: flex; gap: 10px; align-items: flex-end; margin: 8px 0; }
 .copyrow .code { margin-top: 4px; max-height: 3.2em; overflow: hidden; }
+.copyrow .code { white-space: pre-wrap; }

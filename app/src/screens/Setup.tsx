@@ -6,6 +6,21 @@ import { FN } from '../api';
 // Ready-made iPhone shortcut (iCloud link). When set, iPhone setup becomes: copy code → tap → paste.
 export const SHORTCUT_ICLOUD = '';
 
+// Prompt for iOS 27's "Describe a Shortcut" (Apple Intelligence builds it).
+export const shortcutPrompt = (l1: string, l2: string) => `Create a shortcut named "Water" with a blue water drop icon.
+
+When it runs, show a menu titled "Water" with exactly two options: "1 glass" and "½ glass".
+
+If I choose "1 glass", get the contents of this URL with a GET request:
+${l1}
+
+If I choose "½ glass", get the contents of this URL with a GET request:
+${l2}
+
+After the menu, show a notification that says "💧 Logged".
+
+Use the URLs exactly as written. Don't add any other actions, don't ask me anything while it runs, and don't use an AI model inside the shortcut.`;
+
 type Step = { title: string; body: ReactNode; mock?: ReactNode };
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 declare global { interface Window { __bip?: BIP | null } }
@@ -77,7 +92,7 @@ function TestButton({ token }: { token: string | undefined }) {
 export function IosSetup({ onClose }: { onClose: () => void }) {
   const t = useTokens();
   const link = (q: string) => `${FN}/quick-log?t=${t?.quicklog ?? '…'}&q=${q}`;
-  const [mode, setMode] = useState<'pick' | 'quick' | 'build'>(SHORTCUT_ICLOUD ? 'pick' : 'build');
+  const [mode, setMode] = useState<'pick' | 'quick' | 'build' | 'ai'>('pick');
 
   const backTap: Step = {
     title: 'Set it to a double-tap on the back',
@@ -104,6 +119,25 @@ export function IosSetup({ onClose }: { onClose: () => void }) {
       <p>Tap below, then <b>Add Shortcut</b>. When it asks for your BO code, paste it.</p>
       <a className="btn fire block" href={SHORTCUT_ICLOUD} target="_blank" rel="noreferrer">Get the Water shortcut</a>
     </> },
+    backTap, test,
+  ];
+
+  const aiSteps: Step[] = [
+    { title: 'Copy your prompt', body: <>
+      <p>This prompt already has your private links in it. Needs iOS 27 and an iPhone with Apple Intelligence (15 Pro or newer).</p>
+      {t && <CopyRow label="Prompt" value={shortcutPrompt(link('1'), link('0.5'))} />}
+    </> },
+    { title: 'Paste it into Shortcuts', body: <>
+      <p>Tap below. On “<b>What do you want your shortcut to do?</b>”, paste the prompt and send it.</p>
+      <a className="btn fire block" href="shortcuts://create-shortcut">Open Shortcuts</a>
+    </> },
+    { title: 'Check what it built', body: <>
+      <p>Apple Intelligence lists the steps. They should match this. If anything’s different, type a fix (for example “use the URLs exactly as I gave them”) and send.</p>
+      <p className="small muted">Then tap <b>Done</b>. If the name or icon came out wrong, tap the name at the top → <b>Rename</b> to <b>Water</b>.</p>
+    </>, mock: <><A ic="☰" color="#8e8e93">Choose from Menu: Water<div className="sc-opt">1 glass</div><div className="sc-opt">½ glass</div></A>
+      <div className="sc-case">1 glass</div><A ic="↓" color="#0a84ff">Get contents of <b className="sc-tok">…quick-log…q=1</b></A>
+      <div className="sc-case">½ glass</div><A ic="↓" color="#0a84ff">Get contents of <b className="sc-tok">…quick-log…q=0.5</b></A>
+      <A ic="🔔" color="#ff3b30">Show notification <b className="sc-tok">💧 Logged</b></A></> },
     backTap, test,
   ];
 
@@ -138,14 +172,17 @@ export function IosSetup({ onClose }: { onClose: () => void }) {
       {mode === 'pick' && (
         <>
           <p className="small muted">Log from the back of your phone without opening BO. It shows up as a water tracker.</p>
-          <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('quick')}>
-            <div className="grow"><b>One-tap setup</b><div className="small muted">Add a ready-made shortcut and paste your code. About 30 seconds.</div></div><span className="pill fire">Easiest</span></button>
+          <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('ai')}>
+            <div className="grow"><b>Let Apple Intelligence build it</b><div className="small muted">Copy one prompt, paste it in Shortcuts. iOS 27, iPhone 15 Pro or newer.</div></div><span className="pill fire">Fastest</span></button>
+          {SHORTCUT_ICLOUD && <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('quick')}>
+            <div className="grow"><b>One-tap setup</b><div className="small muted">Add a ready-made shortcut and paste your code. About 30 seconds.</div></div><span className="muted">›</span></button>}
           <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('build')}>
             <div className="grow"><b>Build it yourself</b><div className="small muted">Seven guided steps. About 2 minutes.</div></div><span className="muted">›</span></button>
         </>
       )}
       {mode === 'quick' && <Stepper steps={quickSteps} onDone={onClose} />}
       {mode === 'build' && <Stepper steps={buildSteps} onDone={onClose} />}
+      {mode === 'ai' && <Stepper steps={aiSteps} onDone={onClose} />}
       {mode !== 'pick' && <p className="small muted" style={{ marginTop: 14 }}>Your code and links are private. If someone else gets them, reset them in Me → Reset links.</p>}
     </Sheet>
   );
