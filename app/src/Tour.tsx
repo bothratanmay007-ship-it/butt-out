@@ -15,7 +15,7 @@ export const STEPS: Step[] = [
   { tab: 'play', target: 'daily', title: 'Daily challenge', text: 'A new one every day for the whole squad. Finish it, claim +25 XP.' },
   { tab: 'play', target: 'quest', title: 'Weekly quest', text: 'One target for the whole squad. Hit it and everyone gets +150 XP.' },
   { tab: 'play', target: 'games', title: 'Games and duels', text: 'Quick games for XP, and duels: stake XP on who smokes less over 1, 3 or 7 days.' },
-  { tab: 'squad', target: 'board', title: 'Leaderboard', text: 'Ranked by XP, live. Smoking under your allowance earns the most.' },
+  { tab: 'squad', target: 'board', title: 'Leaderboard', text: 'Ranked by squad score: XP from what you actually do, like days under your allowance, streaks and beaten cravings. Setup rewards don’t count.' },
   { tab: 'plans', seg: 'plans', target: 'newplan', title: 'One + Add for everything', text: 'A plan (like a calendar invite), a one-off buy or a subscription. Calendar shows what you’re doing; Money shows what it cost and who owes whom.' },
   { tab: 'plans', seg: 'hobbies', target: 'pool', title: 'Your cig money is a pool', text: 'Spend it on NEW hobbies and your allowance drops. ₹4,000 at ₹28 a cig cuts about 0.39 a day, from that day on.' },
   { tab: 'me', target: 'setup', title: 'Log without opening the app', text: 'Apple Intelligence builds a “Water” shortcut from one prompt. Triple-tap the back of your iPhone, pick 1 glass or ½ glass. Looks like a water tracker to anyone else.' },

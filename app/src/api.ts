@@ -187,7 +187,7 @@ function demoRaw(today: string, quit: Raw['quit']): Raw {
   }
   xp.push({ day: addDays(today, -20), amount: 50, reason: 'quit_set' });
   logs.sort((a, b) => a.at.localeCompare(b.at));
-  return { today, quit, logs, ledger, xp, cravings };
+  return { today, quit, scores: [{ id: ME, score: 2210 }, { id: 'd2', score: 2650 }, { id: 'd3', score: 1490 }, { id: 'd4', score: 860 }], logs, ledger, xp, cravings };
 }
 
 export function makeDemo(): Api & { reset(): void } {

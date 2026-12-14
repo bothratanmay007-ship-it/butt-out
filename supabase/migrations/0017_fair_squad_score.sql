@@ -1,0 +1,2 @@
+-- Squad score (bo_perf_xp): behaviour XP only, used for leaderboard ranking (bo_insights.scores) and late-join head start.
+-- Excludes quit_set/quit_earlier/quit_later, new_hobby, and setup badges first_hobby/five_hobbies. Applied via MCP.

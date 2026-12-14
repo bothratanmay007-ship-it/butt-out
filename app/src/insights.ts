@@ -5,6 +5,7 @@ export type QuitRow = { id: string; quit_date: string | null; quit_set_on: strin
 export type Raw = {
   today: string;
   quit: QuitRow[];
+  scores?: { id: string; score: number }[];
   logs: { at: string; day: string; qty: number }[];
   ledger: { day: string; allowance: number; smoked: number; xp: number; confirmed: boolean }[];
   xp: { day: string; amount: number; reason: string }[];

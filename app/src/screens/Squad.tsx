@@ -11,7 +11,9 @@ export default function Squad() {
   const [removing, setRemoving] = useState(false);
   const [view, setView] = useState<'board' | 'feed'>('board');
   const [pick, setPick] = useState<Member | null>(null);
-  const board = [...s.members].sort((a, b) => b.xp - a.xp);
+  const score = (id: string) => raw?.scores?.find((x) => x.id === id)?.score;
+  const board = [...s.members].sort((a, b) => (score(b.id) ?? b.xp) - (score(a.id) ?? a.xp) || b.xp - a.xp);
+  const [why, setWhy] = useState(false);
   const link = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}&by=${s.me.id}`;
 
 
@@ -35,6 +37,9 @@ export default function Squad() {
       </div>
 
       {view === 'board' && (
+        <>
+        <div className="row between" style={{ margin: '0 4px 8px' }}><span className="small muted">Ranked by squad score: XP from what you actually do.</span>
+          <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => setWhy(true)}>How it works</button></div>
         <section className="card tight" data-tour="board">
           <div className="list">
             {board.map((m, i) => {
@@ -52,12 +57,33 @@ export default function Squad() {
                       const moved = q.quit_first && q.quit_date > q.quit_first;
                       return <div className="s" style={{ marginTop: 2 }}>🎯 {left > 0 ? `${left}d to quit` : 'quit day!'} · {Math.round(Math.min(1, (tot - left) / tot) * 100)}% of the way{moved ? ' · moved back' : ''}</div>; })()}
                   </div>
-                  <b className="count">{m.xp.toLocaleString('en-IN')}</b>
+                  <div style={{ textAlign: 'right' }}><b className="count">{(score(m.id) ?? m.xp).toLocaleString('en-IN')}</b>
+                    {score(m.id) !== undefined && <div className="small muted">{m.xp.toLocaleString('en-IN')} XP</div>}</div>
                 </button>
               );
             })}
           </div>
         </section>
+        </>
+      )}
+      {why && (
+        <Sheet title="Squad score" onClose={() => setWhy(false)}>
+          <p className="small" style={{ marginTop: -4 }}>The board ranks by what reflects quitting, so nobody gets ahead by setting things up or replaying games.</p>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Counts</b>
+            <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
+              <li>Days under your allowance, clean days, zero days, streaks</li>
+              <li>Beating a craving and playing a game: once a day each</li>
+              <li>Routines done, daily challenge, weekly quest, duels</li>
+              <li>Behaviour badges: First Clean Day, Zero Day, streaks, Halfway, ₹10k Not Burned, Craving Crusher</li>
+              <li>A late joiner’s head start: the squad’s average score when they joined</li>
+            </ul></div>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Doesn’t count</b>
+            <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
+              <li>Setting or moving your quit date</li>
+              <li>Adding new hobbies, and the New Hobby / Renaissance badges</li>
+            </ul></div>
+          <p className="small muted">Those still add to your own XP and level, shown in small under each score.</p>
+        </Sheet>
       )}
 
       {view === 'feed' && (
