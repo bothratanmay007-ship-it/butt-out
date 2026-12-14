@@ -285,3 +285,36 @@ export function GoogleConnect({ calLink }: { calLink: string }) {
     </>
   );
 }
+
+const inAppBrowser = () => /FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|LinkedInApp|GSA\//i.test(navigator.userAgent);
+export const isInstalled = isStandalone;
+
+// Shown after the tour (finished or skipped) until BO is on the Home Screen.
+export function InstallSheet({ onClose }: { onClose: () => void }) {
+  const [canInstall, setCanInstall] = useState(!!window.__bip);
+  useEffect(() => { const on = () => setCanInstall(!!window.__bip); window.addEventListener('bo-bip', on); return () => window.removeEventListener('bo-bip', on); }, []);
+  const ios = isIOS();
+  return (
+    <Sheet title="Put BO on your Home Screen" onClose={onClose}>
+      <p className="small muted" style={{ marginTop: -4 }}>It opens like an app, full screen, and notifications and quick logging only work from there. 20 seconds.</p>
+      {inAppBrowser() && <div className="banner small">You’re inside another app’s browser. First open this page in <b>{ios ? 'Safari' : 'Chrome'}</b>: tap <b>···</b> or <b>⋮</b> → <b>Open in {ios ? 'Safari' : 'browser'}</b>.</div>}
+      {ios ? (
+        <ol className="install-steps">
+          <li><span className="ib">⋯</span> Tap the <b>three dots</b> (or the <b>Share</b> button <span className="ib">⬆︎</span>) at the bottom of Safari.</li>
+          <li>Tap <b>Share</b> if you see it, then scroll down and tap <b>Add to Home Screen</b> <span className="ib">⊞</span>.</li>
+          <li>Keep the name <b>BO</b> and tap <b>Add</b>.</li>
+          <li>Open <b>BO</b> from your Home Screen from now on.</li>
+        </ol>
+      ) : canInstall ? (
+        <button className="btn fire block" style={{ margin: '8px 0 12px' }} onClick={async () => { const e = window.__bip; if (!e) return; await e.prompt(); await e.userChoice; window.__bip = null; onClose(); }}>Install BO</button>
+      ) : (
+        <ol className="install-steps">
+          <li>In <b>Chrome</b>, tap the menu <span className="ib">⋮</span> at the top right.</li>
+          <li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li>
+          <li>Open <b>BO</b> from your Home Screen from now on.</li>
+        </ol>
+      )}
+      <button className="btn block" onClick={onClose}>{ios ? 'Done' : 'Later'}</button>
+    </Sheet>
+  );
+}

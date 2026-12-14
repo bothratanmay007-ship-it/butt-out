@@ -14,6 +14,7 @@ import Craving from './Craving';
 import Tour, { STEPS } from './Tour';
 import Stats from './screens/Stats';
 import JoinRequests from './screens/JoinRequests';
+import { InstallSheet, isInstalled } from './screens/Setup';
 import { analyse, addDays, type Raw } from './insights';
 
 const params = new URLSearchParams(location.search);
@@ -44,6 +45,7 @@ export default function App() {
   const [tourData, setTourData] = useState<State | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [raw, setRaw] = useState<Raw | null>(null);
+  const [installAsk, setInstallAsk] = useState(false);
   const [tourRaw, setTourRaw] = useState<Raw | null>(null);
   const autoTourDone = useRef(false);
 
@@ -104,6 +106,7 @@ export default function App() {
   const startTour = useCallback(() => { demoApi.reset(); void loadTour().then(() => { setTourStep(0); setTab('today'); }); }, [demoApi, loadTour]);
   const endTour = useCallback(() => {
     setTourStep(null); setTourData(null); setTab('today'); window.scrollTo({ top: 0 });
+    if (!isInstalled()) setInstallAsk(true);
     if (!DEMO_URL && data?.member && !(data as State).me.tutorial_done) void live.call('bo_tutorial_done', { p_done: true }).then(load);
   }, [data, load]);
 
@@ -252,6 +255,7 @@ export default function App() {
 
       {craving && <Craving game={craving.game} practice={craving.practice} onClose={() => setCraving(null)} />}
       {moments[0] && <MomentView m={moments[0]} next={() => setMoments((q) => q.slice(1))} price={s.year.price} />}
+      {installAsk && !touring && <InstallSheet onClose={() => setInstallAsk(false)} />}
       {touring && <Tour step={tourStep!} setStep={setTourStep} setTab={setTab} setSeg={setPlansSeg} onEnd={endTour} />}
     </AppCtx.Provider>
   );

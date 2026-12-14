@@ -278,3 +278,6 @@ a.btn.fire { color: #fff; }
 .google-btn { gap: 10px; }
 .google-btn svg { background: #fff; border-radius: 50%; padding: 3px; width: 26px; height: 26px; }
 .top > .btn, .top > button { white-space: nowrap; flex: none; }
+
+.install-steps { padding-left: 22px; margin: 10px 0 16px; display: grid; gap: 10px; font-size: 15px; line-height: 1.45; }
+.ib { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 5px; border-radius: 7px; background: var(--card2); font-weight: 700; font-size: 13px; }
