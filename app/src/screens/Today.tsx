@@ -1,0 +1,136 @@
+import { useState } from 'react';
+import { useApp } from '../ctx';
+import { Ring, Sheet, Icons } from '../ui';
+import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo } from '../lib';
+
+export default function Today({ onBell }: { onBell: () => void }) {
+  const { s, act, toast, openCraving, setTab } = useApp();
+  const [why, setWhy] = useState(false);
+  const allowance = num(s.calc.allowance);
+  const smoked = s.logs_today.reduce((a, l) => a + num(l.qty), 0);
+  const left = allowance - smoked;
+  const over = left < 0;
+  const lv = level(s.xp);
+  const me = s.members.find((m) => m.id === s.me.id);
+  const unread = s.notifications.filter((n) => !n.read).length;
+  const renewals = s.subs.filter((x) => x.status === 'active' && x.decision === 'pending'
+    && (new Date(x.period_end).getTime() - new Date(s.today).getTime()) / 864e5 <= 5);
+  const invites = s.activities.filter((a) => !a.finalized && a.people.some((p) => p.user_id === s.me.id && p.status === 'invited'));
+  const duelsWaiting = s.duels.filter((d) => d.status === 'pending' && d.opponent === s.me.id);
+
+  async function log(q: number) {
+    const id = await act<number>('bo_log', { p_qty: q, p_source: 'app' });
+    if (id === undefined) return;
+    const after = left - q;
+    play(after < 0 ? 'low' : 'tap');
+    toast(after < 0 ? `Logged ${half(q)} · ${half(-after)} over` : `Logged ${half(q)} · ${half(after)} left`,
+      () => void act('bo_undo_log', { p_id: id }, 'Undone'));
+  }
+
+  const week = [...s.ledger].slice(0, 7).reverse();
+  const maxW = Math.max(1, ...week.map((d) => Math.max(num(d.smoked), num(d.allowance))));
+
+  return (
+    <>
+      <header className="top">
+        <div>
+          <h1>Today</h1>
+          <div className="sub">Day {s.year.day_no} of 365 · {lv.name}</div>
+        </div>
+        <button className="iconbtn" aria-label="Notifications" onClick={onBell}>{Icons.bell}{unread > 0 && <span className="dot" />}</button>
+      </header>
+
+      {renewals.map((r) => (
+        <div className="banner" key={r.id} data-tour="renewal">
+          <div className="row between"><b>{r.title} renews {dateOnly(r.period_end)}</b><span className="pill fire">{inr(r.amount)}</span></div>
+          <div className="small muted" style={{ margin: '4px 0 10px' }}>Keep it going? A renewal lowers your allowance again.</div>
+          <div className="row"><button className="btn sm fire" onClick={() => act('bo_sub_decide', { p_id: r.id, p_decision: 'continue' }, 'Will renew')}>Continue</button>
+            <button className="btn sm" onClick={() => act('bo_sub_decide', { p_id: r.id, p_decision: 'stop' }, 'Will end')}>Stop</button></div>
+        </div>
+      ))}
+      {(invites.length > 0 || duelsWaiting.length > 0) && (
+        <button className="banner row between" style={{ width: '100%', textAlign: 'left' }} onClick={() => setTab(invites.length ? 'plans' : 'squad')}>
+          <b>{invites.length ? `${invites.length} plan invite${invites.length > 1 ? 's' : ''} waiting` : `${duelsWaiting.length} duel challenge waiting`}</b>
+          <span className="muted">Open ›</span>
+        </button>
+      )}
+
+      <section className="card" data-tour="ring">
+        <div className="hero">
+          <Ring value={smoked} max={allowance} over={over}>
+            <div className="big">{over ? half(-left) : half(left)}</div>
+            <div className="lbl">{over ? 'over today' : left === 0 ? 'that’s today’s last' : 'left today'}</div>
+            <div className="lbl" style={{ marginTop: 2 }}>{half(smoked)} of {half(allowance)}</div>
+          </Ring>
+        </div>
+        <div className="logbtns" data-tour="log">
+          <button className="btn fire" onClick={() => log(1)} aria-label="Log one">+1</button>
+          <button className="btn" onClick={() => log(0.5)} aria-label="Log half" data-tour="loghalf">+½</button>
+        </div>
+        <button className="btn ghost block sm" onClick={() => setWhy(true)} data-tour="why">Why {half(allowance)} today?</button>
+      </section>
+
+      <div className="stats" data-tour="stats">
+        <div className="stat"><div className="v">{me?.streak ?? 0}🔥</div><div className="k">day streak</div></div>
+        <div className="stat"><div className="v">{s.xp_today >= 0 ? '+' : ''}{s.xp_today}</div><div className="k">XP today</div></div>
+        <div className="stat"><div className="v">{inr(s.not_burned)}</div><div className="k">not burned</div></div>
+      </div>
+
+      <section className="card" data-tour="xp">
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <b>{lv.name} · {s.xp.toLocaleString('en-IN')} XP</b>
+          <span className="small muted">{lv.next ? `${lv.toNext.toLocaleString('en-IN')} to ${lv.next}` : 'Max level'}</span>
+        </div>
+        <div className="xpbar"><i style={{ width: `${lv.pct * 100}%` }} /></div>
+      </section>
+
+      <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={openCraving} data-tour="craving">
+        <div className="avatar" style={{ background: 'var(--glow)' }}>🛡️</div>
+        <div className="grow"><div style={{ fontWeight: 700 }}>Beat a craving</div>
+          <div className="small muted">3 minutes, a quick game, +XP. {s.cravings_today ? `${s.cravings_today} today` : ''}</div></div>
+        <span className="muted">›</span>
+      </button>
+
+      {week.length > 0 && (
+        <section className="card">
+          <h3>Last {week.length} days</h3>
+          <div className="spark" aria-label="Smoked versus allowance, last days">
+            {week.map((d) => (
+              <i key={d.day} className={num(d.over) > 0 ? 'bad' : 'ok'} style={{ height: `${Math.max(6, (num(d.smoked) / maxW) * 100)}%` }}
+                 title={`${dateOnly(d.day)}: ${half(d.smoked)} of ${half(d.allowance)}`} />
+            ))}
+          </div>
+          <div className="row between small muted" style={{ marginTop: 6 }}><span>{dateOnly(week[0].day)}</span><span>{dateOnly(week[week.length - 1].day)}</span></div>
+        </section>
+      )}
+
+      <section className="card tight">
+        <div className="row between" style={{ padding: '10px 18px 4px' }}><h3 style={{ margin: 0 }}>Today’s log</h3><span className="small muted">tap to undo</span></div>
+        <div className="list">
+          {s.logs_today.length === 0 && <div className="muted small">Nothing logged yet today.</div>}
+          {s.logs_today.map((l) => (
+            <button key={l.id} onClick={() => act('bo_undo_log', { p_id: l.id }, 'Removed')} style={{ width: '100%', textAlign: 'left' }}>
+              <span className="grow"><span className="t">{half(l.qty)}</span> <span className="s">· {clock(l.at)} · {timeAgo(l.at)}</span></span>
+              <span className="pill">{l.source === 'shortcut' ? 'Shortcut' : l.source === 'android' ? 'Android' : 'App'}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {why && (
+        <Sheet title={`Why ${half(allowance)} today`} onClose={() => setWhy(false)}>
+          <div className="card math">
+            <div className="r"><span>Your daily baseline</span><b>{dec(s.calc.baseline)}</b></div>
+            <div className="r"><span>− Hobby spending ({inr(s.year_spend)} ÷ 365 ÷ {inr(s.year.price)})</span><b>−{dec(s.calc.spend_cut)}</b></div>
+            <div className="r"><span>− Payback for extras (last 7 days)</span><b>−{dec(s.calc.payback)}</b></div>
+            <div className="r"><span>+ Bonus from days under</span><b>+{dec(s.calc.bonus, 3)}</b></div>
+            <div className="r"><span>+ Leftover decimals</span><b>{num(s.calc.carry_in) >= 0 ? '+' : ''}{dec(s.calc.carry_in)}</b></div>
+            <div className="r total"><span>Exact</span><b>{dec(s.calc.raw)}</b></div>
+            <div className="r total"><span>Rounded down to ½</span><b>{half(allowance)}</b></div>
+          </div>
+          <p className="small muted">Today’s number is set at midnight. Logging doesn’t change it; a new hobby spend lowers it straight away. What you smoke over comes back off over the next 7 days; what you don’t smoke is spread across the rest of your year.</p>
+        </Sheet>
+      )}
+    </>
+  );
+}

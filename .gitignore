@@ -1,0 +1,4 @@
+node_modules/
+dist/
+app/tools/icon-preview.png
+.DS_Store

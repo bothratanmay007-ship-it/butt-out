@@ -1,0 +1,148 @@
+import { createClient, type Session } from '@supabase/supabase-js';
+import type { State, Gate, Member } from './lib';
+
+export const SUPABASE_URL = 'https://cprvriofpklytbjpxujn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_j8kcC-vEU6TuoT7ARMobiA_zkJPEkr7';
+export const FN = `${SUPABASE_URL}/functions/v1`;
+
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+});
+
+export interface Api {
+  demo: boolean;
+  state(): Promise<State | Gate>;
+  call<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T>;
+}
+
+function friendly(msg: string) {
+  if (/fetch|network/i.test(msg)) return 'No connection. Try again.';
+  return msg.replace(/^.*?exception:\s*/i, '');
+}
+
+export const live: Api = {
+  demo: false,
+  async state() {
+    const { data, error } = await sb.rpc('bo_state');
+    if (error) throw new Error(friendly(error.message));
+    return data as State | Gate;
+  },
+  async call<T>(fn: string, args: Record<string, unknown> = {}) {
+    const { data, error } = await sb.rpc(fn, args);
+    if (error) throw new Error(friendly(error.message));
+    if (['bo_create_activity', 'bo_respond', 'bo_settle'].includes(fn)) {
+      void fetch(`${FN}/push-send`, { method: 'POST' }).catch(() => undefined);
+    }
+    return data as T;
+  },
+};
+
+export async function getSession(): Promise<Session | null> {
+  const { data } = await sb.auth.getSession();
+  return data.session;
+}
+
+// ---------------------------------------------------------------- demo (tutorial + "try it") ------
+const ME = 'demo-me';
+const iso = (minsAgo: number) => new Date(Date.now() - minsAgo * 60e3).toISOString();
+const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const addDays = (d: string, n: number) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+
+function demoState(): State {
+  const today = todayIST();
+  const m = (id: string, name: string, avatar: string, xp: number, streak: number, base: number, cut: number, allow: number, smoked: number, badges: string[]): Member =>
+    ({ id, name, avatar, is_admin: id === ME, joined_at: iso(60 * 24 * 40), xp, streak, baseline: base, cut_pct: cut,
+       today_allowance: allow, today_smoked: smoked, badges, last_log: iso(35) });
+  const ledger = Array.from({ length: 14 }, (_, i) => {
+    const allowance = 8.5 - Math.floor(i / 5) * 0.5, smoked = [6, 7.5, 8, 5.5, 9, 7, 6.5, 8, 7, 6, 9.5, 8, 7, 7.5][i];
+    return { day: addDays(today, -1 - i), year_id: 1, baseline: 10, spend_cut: 1.37, payback: 0, bonus: 0.01, carry_in: 0.2,
+             raw: allowance + 0.2, allowance, carry: 0.2, smoked, over: Math.max(0, smoked - allowance),
+             under: Math.max(0, allowance - smoked), xp: 0 };
+  });
+  return {
+    member: true, today, now: new Date().toISOString(),
+    me: { id: ME, name: 'You', avatar: '🦅', is_admin: true, sound: true, tutorial_done: false, goal_name: 'Goa trip', goal_amount: 25000, joined_at: iso(60 * 24 * 40) },
+    invite_code: 'demo',
+    year: { year_no: 1, start_date: addDays(today, -40), end_date: addDays(today, 324), baseline: 10, price: 28, day_no: 41, price_editable: false },
+    calc: { allowance: 8.5, raw: 8.62, spend_cut: 1.37, payback: 0.07, bonus: 0.01, carry_in: 0.05, baseline: 10 },
+    logs_today: [
+      { id: 3, at: iso(35), qty: 1, source: 'shortcut' }, { id: 2, at: iso(190), qty: 0.5, source: 'app' },
+      { id: 1, at: iso(310), qty: 1, source: 'shortcut' }, { id: 0, at: iso(420), qty: 1, source: 'android' },
+    ],
+    ledger, last_close: ledger[0],
+    xp: 2380, xp_today: 0,
+    xp_log: [{ at: iso(600), amount: 50, reason: 'under' }, { at: iso(600), amount: 20, reason: 'clean_day' }, { at: iso(900), amount: 40, reason: 'activity' }],
+    not_burned: 16240, year_spend: 14000,
+    members: [
+      m(ME, 'You', '🦅', 2380, 6, 10, 31, 8.5, 3.5, ['first_clean', 'first_hobby', 'social']),
+      m('d2', 'Rohan', '😎', 2910, 9, 15, 38, 12, 5, ['first_clean', 'streak_7', 'first_hobby', 'zero_day']),
+      m('d3', 'Kabir', '🐯', 1640, 2, 8, 19, 7, 6.5, ['first_clean', 'craving_10']),
+      m('d4', 'Ishaan', '🦊', 980, 0, 12, 8, 11.5, 12.5, ['first_hobby']),
+    ],
+    feed: [
+      { id: 9, user_id: 'd2', at: iso(12), kind: 'log', text: 'logged ½', data: {} },
+      { id: 8, user_id: 'd3', at: iso(48), kind: 'craving', text: 'beat a craving', data: {} },
+      { id: 7, user_id: ME, at: iso(35), kind: 'log', text: 'logged 1', data: {} },
+      { id: 6, user_id: 'd2', at: iso(130), kind: 'badge', text: 'earned the Week of Fire badge', data: { badge: 'streak_7' } },
+      { id: 5, user_id: 'd4', at: iso(240), kind: 'spend', text: 'put ₹2,400 into 🧗 Bouldering (monthly pass)', data: {} },
+      { id: 4, user_id: 'd3', at: iso(400), kind: 'duel', text: 'accepted Rohan\'s duel: 100 XP, 3 days from tomorrow', data: {} },
+      { id: 3, user_id: ME, at: iso(700), kind: 'plan', text: 'planned 🏺 Pottery class', data: {} },
+    ],
+    hobbies: [
+      { id: 1, name: 'Guitar', emoji: '🎸', created_at: iso(60 * 24 * 30), spent: 7000 },
+      { id: 2, name: 'Pottery', emoji: '🏺', created_at: iso(60 * 24 * 10), spent: 1500 },
+      { id: 3, name: 'Swimming', emoji: '🏊', created_at: iso(60 * 24 * 5), spent: 5500 },
+    ],
+    expenses: [
+      { id: 3, hobby_id: 3, amount: 5500, spent_on: addDays(today, -5), kind: 'one_time', note: 'Pool membership' },
+      { id: 2, hobby_id: 1, amount: 1500, spent_on: addDays(today, -12), kind: 'subscription', note: 'Guitar lessons' },
+      { id: 1, hobby_id: 1, amount: 5500, spent_on: addDays(today, -30), kind: 'one_time', note: 'Yamaha F310' },
+    ],
+    subs: [{ id: 1, hobby_id: 1, title: 'Guitar lessons', amount: 1500, period: 'month', started_on: addDays(today, -26), period_end: addDays(today, 4), decision: 'pending', status: 'active' }],
+    activities: [
+      { id: 1, host_id: ME, title: 'Pottery class', emoji: '🏺', hobby_name: 'Pottery', starts_at: new Date(Date.now() + 2 * 864e5).toISOString(),
+        duration_min: 120, place: 'Clay Studio', total_cost: 3000, split_mode: 'equal', paid_by: ME, finalized: false, cancelled: false,
+        people: [{ user_id: ME, status: 'going', share: 1000, split_value: null }, { user_id: 'd2', status: 'going', share: 1000, split_value: null },
+                 { user_id: 'd3', status: 'going', share: 1000, split_value: null }, { user_id: 'd4', status: 'invited', share: 0, split_value: null }] },
+      { id: 2, host_id: 'd2', title: 'Sunday trek', emoji: '🥾', hobby_name: 'Trekking', starts_at: new Date(Date.now() + 5 * 864e5).toISOString(),
+        duration_min: 300, place: 'Sinhagad', total_cost: 0, split_mode: 'equal', paid_by: 'd2', finalized: false, cancelled: false,
+        people: [{ user_id: 'd2', status: 'going', share: 0, split_value: null }, { user_id: ME, status: 'invited', share: 0, split_value: null }] },
+    ],
+    balances: [{ user_id: 'd3', amount: 800 }, { user_id: 'd2', amount: -450 }],
+    settlements: [],
+    duels: [{ id: 1, challenger: 'd2', opponent: 'd3', stake: 100, days: 3, start_day: today, end_day: addDays(today, 2), status: 'active', winner: null, c_ratio: null, o_ratio: null }],
+    quest: { week_start: today, title: 'Squad clean days: everyone within allowance 5 days this week', kind: 'clean_days', target: 20, progress: 13 },
+    cravings_today: 1,
+    notifications: [{ id: 1, at: iso(300), kind: 'invite', text: 'Rohan invited you to Sunday trek', data: {}, read: false }],
+  };
+}
+
+export function makeDemo(): Api & { reset(): void } {
+  let s = demoState();
+  const meRow = () => s.members.find((m) => m.id === ME)!;
+  return {
+    demo: true,
+    reset() { s = demoState(); },
+    async state() { return structuredClone(s); },
+    async call<T>(fn: string, args: Record<string, unknown> = {}) {
+      if (fn === 'bo_log') {
+        const qty = Number(args.p_qty);
+        s.logs_today.unshift({ id: Date.now(), at: new Date().toISOString(), qty, source: 'app' });
+        meRow().today_smoked += qty;
+        s.feed.unshift({ id: Date.now(), user_id: ME, at: new Date().toISOString(), kind: 'log', text: qty === 1 ? 'logged 1' : 'logged ½', data: {} });
+      } else if (fn === 'bo_undo_log') {
+        const l = s.logs_today.find((x) => x.id === args.p_id);
+        if (l) { meRow().today_smoked -= l.qty; s.logs_today = s.logs_today.filter((x) => x !== l); }
+      } else if (fn === 'bo_craving') {
+        s.cravings_today += 1; s.xp += 20; s.xp_today += 20; meRow().xp += 20;
+        return 20 as T;
+      } else if (fn === 'bo_add_expense') {
+        const amt = Number(args.p_amount);
+        s.year_spend += amt; s.calc.spend_cut += amt / 365 / s.year.price;
+        s.calc.raw -= amt / 365 / s.year.price; s.calc.allowance = Math.max(0, Math.floor(s.calc.raw * 2) / 2);
+        const h = s.hobbies.find((x) => x.id === args.p_hobby); if (h) h.spent += amt;
+      }
+      return undefined as T;
+    },
+  };
+}

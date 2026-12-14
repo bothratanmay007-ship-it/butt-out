@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import { useApp } from './ctx';
+import { play } from './lib';
+
+type G = null | 'breathe' | 'react' | 'memory';
+
+export default function Craving({ onClose }: { onClose: () => void }) {
+  const { act } = useApp();
+  const [left, setLeft] = useState(180);
+  const [game, setGame] = useState<G>(null);
+  const [played, setPlayed] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  useEffect(() => { const t = setInterval(() => setLeft((v) => Math.max(0, v - 1)), 1000); return () => clearInterval(t); }, []);
+  const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+
+  async function finish(beaten: boolean) {
+    const xp = await act<number>('bo_craving', { p_beaten: beaten, p_game: played });
+    if (beaten) play('win');
+    setDone(true);
+    setTimeout(onClose, beaten ? 1600 : 300);
+    return xp;
+  }
+
+  if (done) return (
+    <div className="moment"><div className="inner"><div className="bignum">💪</div><h1>Craving beaten</h1><p>XP added. That’s one that didn’t happen.</p></div></div>
+  );
+
+  return (
+    <div className="game" role="dialog" aria-label="Craving mode">
+      <div className="row between"><button className="btn sm" onClick={onClose}>Close</button>
+        <span className="pill fire" aria-live="polite">{mm}</span></div>
+      {!game && !played && (
+        <div style={{ marginTop: 20 }}>
+          <h1 style={{ fontSize: 30, margin: '0 0 6px' }}>Ride it out</h1>
+          <p className="muted" style={{ marginTop: 0 }}>Most cravings fade within a few minutes. Pick a game; each one is about a minute.</p>
+          <div style={{ display: 'grid', gap: 12, marginTop: 18 }}>
+            <button className="card row" style={{ textAlign: 'left', margin: 0 }} onClick={() => setGame('breathe')}><span style={{ fontSize: 30 }}>🌬️</span><div><b>Breathe</b><div className="small muted">Follow the circle for 6 slow breaths</div></div></button>
+            <button className="card row" style={{ textAlign: 'left', margin: 0 }} onClick={() => setGame('react')}><span style={{ fontSize: 30 }}>⚡</span><div><b>Reflex</b><div className="small muted">Tap the instant it turns orange, 5 rounds</div></div></button>
+            <button className="card row" style={{ textAlign: 'left', margin: 0 }} onClick={() => setGame('memory')}><span style={{ fontSize: 30 }}>🧠</span><div><b>Memory</b><div className="small muted">Find the 6 pairs</div></div></button>
+          </div>
+          <button className="btn ghost block" style={{ marginTop: 18 }} onClick={() => setPlayed('none')}>Skip the game</button>
+        </div>
+      )}
+      {game === 'breathe' && <Breathe onDone={() => { setPlayed('breathe'); setGame(null); }} />}
+      {game === 'react' && <Reflex onDone={() => { setPlayed('reflex'); setGame(null); }} />}
+      {game === 'memory' && <Memory onDone={() => { setPlayed('memory'); setGame(null); }} />}
+      {!game && played && (
+        <div style={{ marginTop: 'auto', marginBottom: 'auto', textAlign: 'center' }}>
+          <h1 style={{ fontSize: 30 }}>Still want one?</h1>
+          <p className="muted">Be honest. Either way, nice work stopping to check.</p>
+          <div style={{ display: 'grid', gap: 12, marginTop: 20 }}>
+            <button className="btn fire block" onClick={() => finish(true)}>Nope, craving beaten</button>
+            <button className="btn block" onClick={() => finish(false)}>Yes, I’ll have one</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Breathe({ onDone }: { onDone: () => void }) {
+  const [phase, setPhase] = useState(0);
+  const cb = useRef(onDone);
+  cb.current = onDone;
+  useEffect(() => {
+    if (phase >= 12) { cb.current(); return; }
+    const t = setTimeout(() => setPhase((p) => p + 1), 4000);
+    return () => clearTimeout(t);
+  }, [phase]);
+  const inhale = phase % 2 === 0;
+  return (
+    <div style={{ textAlign: 'center', marginTop: 40 }}>
+      <div className="breath" style={{ transform: `scale(${inhale ? 1.15 : 0.7})` }}>{inhale ? 'Breathe in' : 'Breathe out'}</div>
+      <p className="muted">Breath {Math.floor(phase / 2) + 1} of 6</p>
+    </div>
+  );
+}
+
+function Reflex({ onDone }: { onDone: () => void }) {
+  const [round, setRound] = useState(0);
+  const [state, setState] = useState<'wait' | 'go' | 'early' | 'hit'>('wait');
+  const [times, setTimes] = useState<number[]>([]);
+  const t0 = useRef(0);
+  useEffect(() => {
+    if (round >= 5) return;
+    setState('wait');
+    const t = setTimeout(() => { t0.current = performance.now(); setState('go'); }, 1200 + Math.random() * 2200);
+    return () => clearTimeout(t);
+  }, [round]);
+  if (round >= 5) {
+    const avg = Math.round(times.reduce((a, b) => a + b, 0) / Math.max(1, times.length));
+    return (
+      <div style={{ textAlign: 'center', marginTop: 60 }}>
+        <div style={{ fontSize: 56, fontWeight: 850 }}>{avg} ms</div><p className="muted">average reaction</p>
+        <button className="btn fire block" onClick={onDone}>Done</button>
+      </div>
+    );
+  }
+  const tap = () => {
+    if (state === 'go') { setTimes((v) => [...v, performance.now() - t0.current]); setState('hit'); play('tap'); setTimeout(() => setRound((r) => r + 1), 600); }
+    else if (state === 'wait') { setState('early'); setTimeout(() => setState((st) => (st === 'early' ? 'wait' : st)), 700); }
+  };
+  return (
+    <>
+      <p className="muted" style={{ textAlign: 'center' }}>Round {round + 1} of 5</p>
+      <button className="react-pad" onPointerDown={tap}
+        style={{ background: state === 'go' ? 'var(--fire)' : state === 'early' ? 'var(--bad)' : state === 'hit' ? 'var(--good)' : 'var(--card2)', color: state === 'wait' ? 'var(--ink)' : '#fff' }}>
+        {state === 'go' ? 'TAP!' : state === 'early' ? 'Too soon' : state === 'hit' ? `${Math.round(times.at(-1) ?? 0)} ms` : 'Wait for orange…'}
+      </button>
+    </>
+  );
+}
+
+const FACES = ['🎸', '🏊', '🧗', '🎨', '🥾', '🎧'];
+function Memory({ onDone }: { onDone: () => void }) {
+  const [cards] = useState(() => [...FACES, ...FACES].map((f, i) => ({ f, k: i })).sort(() => Math.random() - 0.5));
+  const [open, setOpen] = useState<number[]>([]);
+  const [found, setFound] = useState<string[]>([]);
+  const [moves, setMoves] = useState(0);
+  useEffect(() => {
+    if (open.length !== 2) return;
+    const [a, b] = open;
+    const t = setTimeout(() => {
+      if (cards[a].f === cards[b].f) { setFound((v) => [...v, cards[a].f]); play('coin'); }
+      setOpen([]);
+    }, 650);
+    return () => clearTimeout(t);
+  }, [open, cards]);
+  if (found.length === FACES.length) return (
+    <div style={{ textAlign: 'center', marginTop: 60 }}><div style={{ fontSize: 56, fontWeight: 850 }}>{moves}</div><p className="muted">moves</p>
+      <button className="btn fire block" onClick={onDone}>Done</button></div>
+  );
+  return (
+    <>
+      <p className="muted" style={{ textAlign: 'center' }}>{found.length} of 6 pairs · {moves} moves</p>
+      <div className="mem">
+        {cards.map((c, i) => {
+          const up = open.includes(i) || found.includes(c.f);
+          return <button key={c.k} className={(up ? 'up' : '') + (found.includes(c.f) ? ' done' : '')} aria-label={up ? c.f : 'hidden card'}
+            onClick={() => { if (up || open.length === 2) return; setOpen((v) => [...v, i]); if (open.length === 1) setMoves((m) => m + 1); }}>
+            {up ? c.f : ''}</button>;
+        })}
+      </div>
+    </>
+  );
+}
