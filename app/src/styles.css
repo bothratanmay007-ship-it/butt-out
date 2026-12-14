@@ -287,3 +287,5 @@ a.btn.fire { color: #fff; }
 .vape-gauge i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #5ac8fa, #0a84ff); transition: height .25s; }
 .vape-gauge span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--ink); text-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .vape-slider { width: 100%; accent-color: #0a84ff; height: 32px; }
+
+.newrule { background: var(--card2); margin: 0 0 14px; }

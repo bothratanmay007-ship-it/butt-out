@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
+import HobbyChecks from './HobbyChecks';
 import { inr, dec, num, dateOnly, repeatText, isVape, pct } from '../lib';
 
 type Mode = null | 'goal' | 'settle';
@@ -77,6 +78,7 @@ export default function Hobbies() {
         })}
       </section>
 
+      <HobbyChecks />
       <div className="section-title">Subscriptions</div>
       <section className="card tight" data-tour="subs">
         <div className="list">

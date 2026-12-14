@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import JoinRequests from './JoinRequests';
+import HobbyChecks from './HobbyChecks';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
 import { diffDays } from '../insights';
@@ -96,6 +97,7 @@ export default function Squad() {
         </Sheet>
       )}
 
+      {view === 'feed' && <HobbyChecks />}
       {view === 'feed' && (
         <section className="card tight">
           <div className="list">

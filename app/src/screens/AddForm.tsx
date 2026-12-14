@@ -29,6 +29,9 @@ export default function AddForm({ initial = 'plan', onClose }: { initial?: AddKi
   const [hobbyId, setHobbyId] = useState<number | 'new'>(s.hobbies[0]?.id ?? 'new');
   const [newName, setNewName] = useState('');
   const [emoji, setEmoji] = useState('🎸');
+  const [declared, setDeclared] = useState(false);
+  const EVERYDAY = /\b(food|grocer|swiggy|zomato|blinkit|zepto|dinner|lunch|breakfast|coffee|chai|drinks?|alcohol|beer|rent|bill|electric|petrol|diesel|fuel|uber|ola|rapido|cab|taxi|netflix|prime|hotstar|spotify|youtube|phone|recharge|wifi|internet|clothes|shopping|amazon|flipkart|myntra|medicine|doctor|emi|loan|insurance|gift|salon|haircut)\b/i;
+  const everyday = hobbyId === 'new' && EVERYDAY.test(newName);
   const hobby = hobbyId === 'new' ? null : s.hobbies.find((h) => h.id === hobbyId) ?? null;
   const hobbyName = hobby ? hobby.name : newName.trim();
   const hobbyEmoji = hobby ? hobby.emoji : emoji;
@@ -122,7 +125,7 @@ export default function AddForm({ initial = 'plan', onClose }: { initial?: AddKi
   const sum = people.reduce((a, id) => a + (Number(vals[id]) || (split === 'shares' ? 1 : 0)), 0);
   const splitOk = total === 0 || split === 'equal' || split === 'shares' || (split === 'exact' ? Math.abs(sum - total) < 1 : Math.abs(sum - 100) < 0.5);
 
-  const canSave = !!hobbyName && (kind === 'plan'
+  const canSave = !!hobbyName && (hobbyId !== 'new' || declared) && (kind === 'plan'
     ? splitOk && timeOk && !uploading && !(preset === 'custom' && ends === 'on' && !until)
     : amt > 0 && (kind === 'buy' || note.trim().length > 0));
 
@@ -141,7 +144,7 @@ export default function AddForm({ initial = 'plan', onClose }: { initial?: AddKi
       if (ok !== undefined) onClose();
       return;
     }
-    const h = hobby ? hobby.id : await act<number>('bo_add_hobby', { p_name: newName.trim(), p_emoji: emoji });
+    const h = hobby ? hobby.id : await act<number>('bo_add_hobby_new', { p_name: newName.trim(), p_emoji: emoji, p_declared: declared });
     if (!h) return;
     const ok = kind === 'sub'
       ? await act('bo_add_subscription', { p_hobby: h, p_title: note.trim(), p_amount: amt, p_period: period }, `Allowance −${dec(cutPerDay)}/day from today`)
@@ -161,7 +164,7 @@ export default function AddForm({ initial = 'plan', onClose }: { initial?: AddKi
         <div className="small muted" style={{ margin: '6px 4px 0' }}>{KINDS.find((k) => k.k === kind)!.hint}</div>
       </div>
 
-      <div className="field"><span>For which hobby? (new to you this year)</span>
+      <div className="field"><span>For which NEW hobby?</span>
         <div className="chips">
           {s.hobbies.map((h) => <button key={h.id} className={'chip' + (hobbyId === h.id ? ' on' : '')} onClick={() => setHobbyId(h.id)}>{h.emoji} {h.name}</button>)}
           <button className={'chip' + (hobbyId === 'new' ? ' on' : '')} onClick={() => setHobbyId('new')}>+ New hobby</button>
@@ -171,6 +174,17 @@ export default function AddForm({ initial = 'plan', onClose }: { initial?: AddKi
         <>
           <label className="field"><span>New hobby name</span><input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Bouldering" maxLength={40} /></label>
           <div className="field"><span>Icon</span><div className="emojis">{HOBBY_EMOJIS.map((x) => <button key={x} className={emoji === x ? 'on' : ''} onClick={() => setEmoji(x)}>{x}</button>)}</div></div>
+          {everyday && <div className="banner small" style={{ color: 'var(--bad)' }}>⚠️ “{newName.trim()}” sounds like everyday spending. That doesn’t count. Only something new you’re starting does.</div>}
+          <div className="card newrule">
+            <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
+              <div className="grow"><b className="small">✅ Counts</b><div className="small muted">Something you’re starting fresh: a class, gear for a new sport, an instrument, a new club or course.</div></div>
+              <div className="grow"><b className="small">❌ Doesn’t count</b><div className="small muted">Things you already do or would buy anyway: food, drinks, travel, bills, your existing gym or Netflix.</div></div>
+            </div>
+            <label className="row" style={{ gap: 10, marginTop: 12 }}>
+              <input type="checkbox" checked={declared} onChange={(e) => setDeclared(e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--fire)', flex: 'none' }} />
+              <span className="small"><b>This is new to me.</b> I haven’t done it regularly in the past year. The squad can question it.</span>
+            </label>
+          </div>
         </>
       )}
 

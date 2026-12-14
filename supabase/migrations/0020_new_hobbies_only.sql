@@ -1,0 +1,2 @@
+-- New hobbies only: hobbies.declared_new/disputed, hobby_flags; bo_add_hobby_new(name,emoji,declared) (old bo_add_hobby revoked from users);
+-- bo_spend blocks disputed hobbies; bo_hobby_checks(); bo_flag_hobby(hobby, flag): majority of other members -> spending cancelled, subs ended, hobby XP removed. Applied via MCP.
