@@ -17,7 +17,7 @@ export default function Craving({ onClose, game: startGame, practice }: { onClos
     if (!practice) { setPlayed(name); setGame(null); return; }
     const xp = await act<number>('bo_craving', { p_beaten: false, p_game: name });
     play(Number(xp) > 0 ? 'coin' : 'tap');
-    toast(Number(xp) > 0 ? `+${xp} XP` : 'Played · today’s game XP is used up');
+    toast(Number(xp) > 0 ? `+${xp} XP · come back tomorrow for more` : 'Played · game XP is once a day, see you tomorrow');
     onClose();
   }
 

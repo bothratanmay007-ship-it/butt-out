@@ -146,7 +146,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
       <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => openCraving()} data-tour="craving">
         <div className="avatar" style={{ background: 'var(--glow)' }}>🛡️</div>
         <div className="grow"><div style={{ fontWeight: 700 }}>Beat a craving</div>
-          <div className="small muted">3 minutes, a quick game, +XP. {s.cravings_today ? `${s.cravings_today} today` : ''}</div></div>
+          <div className="small muted">3 minutes, a quick game. XP once a day. {s.cravings_today ? `${s.cravings_today} today` : ''}</div></div>
         <span className="muted">›</span>
       </button>
 

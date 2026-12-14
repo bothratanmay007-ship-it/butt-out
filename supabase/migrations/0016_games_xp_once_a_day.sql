@@ -1,0 +1,1 @@
+-- Game XP and craving XP once per day each (ref = day), Craving Crusher badge = 10 different days. Applied via MCP (0016, 0016b).

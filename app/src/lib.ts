@@ -83,7 +83,7 @@ export const BADGES: Record<string, { label: string; icon: string; how: string }
   first_hobby: { label: 'New Hobby', icon: '🎨', how: 'Spend on your first new hobby' },
   five_hobbies: { label: 'Renaissance', icon: '🧭', how: 'Spend on 5 new hobbies' },
   social: { label: 'Squad Goals', icon: '🤝', how: 'Go to 3 group plans' },
-  craving_10: { label: 'Craving Crusher', icon: '🛡️', how: 'Beat 10 cravings' },
+  craving_10: { label: 'Craving Crusher', icon: '🛡️', how: 'Beat a craving on 10 different days' },
   duel_winner: { label: 'Duelist', icon: '⚔️', how: 'Win a duel' },
   halfway: { label: 'Halfway There', icon: '🏔️', how: 'Allowance at half your start' },
   saver_10k: { label: '₹10k Not Burned', icon: '💰', how: '₹10,000 not burned' },

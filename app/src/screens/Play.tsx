@@ -75,7 +75,7 @@ export default function Play() {
 
       <div className="row between" style={{ margin: '22px 4px 10px' }}>
         <div className="section-title" style={{ margin: 0 }}>Games</div>
-        <span className="small muted">+10 XP each · {Math.min(3, s.games_today)}/3 today</span>
+        <span className="small muted">{s.games_today > 0 ? 'Today’s +10 XP earned ✓ · play for fun' : '+10 XP for your first game today'}</span>
       </div>
       <div className="games" data-tour="games">
         {GAMES.map((g) => (

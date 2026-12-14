@@ -236,8 +236,9 @@ export function makeDemo(): Api & { reset(): void } {
         const l = s.logs_today.find((x) => x.id === args.p_id);
         if (l) { meRow().today_smoked -= l.qty; s.logs_today = s.logs_today.filter((x) => x !== l); }
       } else if (fn === 'bo_craving') {
+        const firstGame = args.p_game && s.games_today === 0, firstBeat = args.p_beaten && s.cravings_today === 0;
         s.cravings_today += 1; if (args.p_game) s.games_today += 1;
-        const xp = (args.p_game ? 10 : 0) + (args.p_beaten ? 10 : 0);
+        const xp = (firstGame ? 10 : 0) + (firstBeat ? 10 : 0);
         s.xp += xp; s.xp_today += xp; meRow().xp += xp;
         return xp as T;
       } else if (fn === 'bo_session_done') {
