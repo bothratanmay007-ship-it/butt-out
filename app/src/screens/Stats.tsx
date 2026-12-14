@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet } from '../ui';
+import { Sheet, scrollTop } from '../ui';
 import { half, inr, dateOnly, play, XP_REASONS, level, isVape, pct } from '../lib';
 import { DAY_HOURS, DOW, hourLabel, minsLabel, fmtGap, addDays, diffDays, type Analysis } from '../insights';
 
@@ -44,7 +44,7 @@ export function QuitCard() {
             <Bar pct={an.quit.timePct} color="var(--ink2)" />
             <div className="row between" style={{ marginTop: 12, gap: 8 }}>
               {pt.text ? <span className={'pill ' + pt.tone} style={{ whiteSpace: 'normal' }}>{pt.text}</span> : <span />}
-              <button className="small" style={{ color: 'var(--fire)', fontWeight: 700, flex: 'none' }} onClick={() => { setTab('stats'); window.scrollTo({ top: 0 }); }}>Trends ›</button>
+              <button className="small" style={{ color: 'var(--fire)', fontWeight: 700, flex: 'none' }} onClick={() => { setTab('stats'); scrollTop(); }}>Trends ›</button>
             </div>
           </>
         ) : (
@@ -193,7 +193,7 @@ export default function Stats() {
   return (
     <>
       <header className="top">
-        <div><button className="small" style={{ color: 'var(--fire)', fontWeight: 700, marginBottom: 4 }} onClick={() => { setTab('today'); window.scrollTo({ top: 0 }); }}>‹ Today</button>
+        <div><button className="small" style={{ color: 'var(--fire)', fontWeight: 700, marginBottom: 4 }} onClick={() => { setTab('today'); scrollTop(); }}>‹ Today</button>
           <h1>Trends</h1><div className="sub">Your patterns, so you can plan around them</div></div>
       </header>
 

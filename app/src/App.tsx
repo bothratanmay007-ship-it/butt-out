@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { AppCtx, type Tab, type PlansSeg, type Game } from './ctx';
 import { live, makeDemo, sb, getSession, FN, type Api } from './api';
 import { BADGES, level, half, inr, play, setSound, timeAgo, type State, type Gate } from './lib';
-import { AppIcon, Phoenix, Icons, Sheet, Count, AvatarPicker, randomAvatar } from './ui';
+import { AppIcon, Phoenix, Icons, Sheet, Count, AvatarPicker, randomAvatar, scrollTop } from './ui';
 import Today from './screens/Today';
 import Squad from './screens/Squad';
 import Play from './screens/Play';
@@ -106,7 +106,7 @@ export default function App() {
 
   const startTour = useCallback(() => { demoApi.reset(); void loadTour().then(() => { setTourStep(0); setTab('today'); }); }, [demoApi, loadTour]);
   const endTour = useCallback(() => {
-    setTourStep(null); setTourData(null); setTab('today'); window.scrollTo({ top: 0 });
+    setTourStep(null); setTourData(null); setTab('today'); scrollTop();
     if (!isInstalled()) setInstallAsk(true);
     if (!DEMO_URL && data?.member && !(data as State).me.tutorial_done) void live.call('bo_tutorial_done', { p_done: true }).then(load);
   }, [data, load]);
@@ -220,7 +220,7 @@ export default function App() {
       <div className="tabbar">
         <nav>
           {(['today', 'squad', 'play', 'plans', 'me'] as Tab[]).map((t) => (
-            <button key={t} className={tab === t || (t === 'today' && tab === 'stats') ? 'on' : ''} onClick={() => { setTab(t); window.scrollTo({ top: 0 }); play('tap'); }} aria-label={t}>
+            <button key={t} className={tab === t || (t === 'today' && tab === 'stats') ? 'on' : ''} onClick={() => { setTab(t); scrollTop(); play('tap'); }} aria-label={t}>
               {Icons[t as 'today']}<span>{t[0].toUpperCase() + t.slice(1)}</span>
             </button>
           ))}

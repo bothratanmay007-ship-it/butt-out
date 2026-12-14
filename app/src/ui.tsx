@@ -118,3 +118,9 @@ export async function hardRefresh() {
   const u = new URL(location.href); u.searchParams.set('r', String(Date.now()));
   location.replace(u.toString());
 }
+
+// The page itself never scrolls (keeps the tab bar rock-steady on iPhone); the .app area does.
+export function scrollTop(smooth = false) {
+  const el = document.querySelector('.app');
+  if (el) el.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' }); else window.scrollTo({ top: 0 });
+}

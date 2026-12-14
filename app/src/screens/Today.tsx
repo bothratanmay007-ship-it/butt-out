@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Ring, Sheet, Icons, hardRefresh } from '../ui';
+import { Ring, Sheet, Icons, hardRefresh, scrollTop } from '../ui';
 import { QuitCard } from './Stats';
 import JoinRequests from './JoinRequests';
 import { VapeCheckinSheet } from './VapeCheckin';
@@ -163,7 +163,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
       {week.length > 0 && (
         <section className="card">
           <div className="row between"><h3 style={{ margin: 0 }}>Last {week.length} days</h3>
-            <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => { setTab('stats'); window.scrollTo({ top: 0 }); }}>All trends ›</button></div>
+            <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => { setTab('stats'); scrollTop(); }}>All trends ›</button></div>
           <div className="spark" aria-label="Smoked versus allowance, last days">
             {week.map((d) => (
               <i key={d.day} className={num(d.over) > 0 ? 'bad' : 'ok'} style={{ height: `${Math.max(6, (num(d.smoked) / maxW) * 100)}%` }}

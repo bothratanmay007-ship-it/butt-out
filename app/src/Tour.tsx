@@ -47,7 +47,7 @@ export default function Tour({ step, setStep, setTab, setSeg, onEnd }: {
     setRect(null);
     const t1 = setTimeout(() => {
       const el = st.target ? document.querySelector(`[data-tour="${st.target}"]`) : null;
-      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); else window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); else document.querySelector('.app')?.scrollTo({ top: 0, behavior: 'smooth' });
     }, 80);
     const t2 = setTimeout(measure, 520);
     return () => { clearTimeout(t1); clearTimeout(t2); };
@@ -55,8 +55,8 @@ export default function Tour({ step, setStep, setTab, setSeg, onEnd }: {
 
   useLayoutEffect(() => {
     window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, { passive: true });
-    return () => { window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure); };
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    return () => { window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, { capture: true }); };
   }, [measure]);
 
   const pad = 8;
