@@ -3,7 +3,7 @@ import { useApp } from '../ctx';
 import { Sheet, Av, AvatarPicker } from '../ui';
 import { QuitSheet } from './Stats';
 import { IosSetup, AndroidSetup, CalendarSetup } from './Setup';
-import { BADGES, XP_REASONS, inr, half, level, LEVELS, timeAgo, dateOnly, setSound } from '../lib';
+import { BADGES, XP_REASONS, inr, half, level, LEVELS, timeAgo, dateOnly, setSound, isVape, pct, amount, unitDay } from '../lib';
 import { FN, sb } from '../api';
 
 function b64ToBytes(b64: string) {
@@ -86,8 +86,8 @@ export default function Me() {
       <section className="card">
         <h2>Your year</h2>
         <div className="grid2">
-          <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{half(s.year.baseline)}</div><div className="k">start, cigs a day{s.year.price_editable ? ' · editable' : ' · locked'}</div></div>
-          <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{inr(s.year.price)}</div><div className="k">price per cig{s.year.price_editable ? ' · editable' : ' · locked'}</div></div>
+          <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{amount(s, s.year.baseline)}</div><div className="k">start, {unitDay(s)}{s.year.price_editable ? ' · editable' : ' · locked'}</div></div>
+          <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{inr(isVape(s) ? s.year.price * 100 : s.year.price)}</div><div className="k">{isVape(s) ? 'price of one vape' : 'price per cig'}{s.year.price_editable ? ' · editable' : ' · locked'}</div></div>
           <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{me?.cut_pct == null ? '–' : `${me.cut_pct}%`}</div><div className="k">cut, last 7 days</div></div>
           <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{inr(s.not_burned)}</div><div className="k">not burned</div></div>
         </div>
@@ -96,7 +96,7 @@ export default function Me() {
 
       <section className="card" data-tour="setup">
         <h2>Quick log</h2>
-        <p className="small muted" style={{ marginTop: -4 }}>Log without opening the app. It shows up as a water tracker, so anyone glancing at your phone sees “Water”.</p>
+        <p className="small muted" style={{ marginTop: -4 }}>{isVape(s) ? 'You’re in vape mode: one check-in a day on Today does the logging, so you don’t need this. It’s here if you also want a quick tap.' : 'Log without opening the app. It shows up as a water tracker, so anyone glancing at your phone sees “Water”.'}</p>
         <div className="grid2">
           <button className="btn" onClick={() => setGuide('ios')}>iPhone setup</button>
           <button className="btn" onClick={() => setGuide('android')}>Android setup</button>
@@ -183,11 +183,18 @@ export default function Me() {
           {s.year.price_editable && (
             <div className="card" style={{ background: 'var(--card2)' }}>
               <div className="small muted" style={{ marginBottom: 10 }}>You can correct these for the first 3 days of your year (day {s.year.day_no} of 3). After that they’re locked. Changes apply from today, and the squad sees them.</div>
-              <div className="field"><span>Cigs a day when you started</span>
-                <div className="stepper"><button onClick={() => setBaseline((b) => Math.max(0.5, b - 0.5))} aria-label="Less">−</button><b>{half(baseline)}</b>
-                  <button onClick={() => setBaseline((b) => Math.min(100, b + 0.5))} aria-label="More">+</button></div></div>
-              <label className="field" style={{ marginBottom: 0 }}><span>Price per cig (₹)</span>
-                <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} /></label>
+              {isVape(s) ? (
+                <div className="field"><span>One vape lasts you (days)</span>
+                  <div className="stepper"><button onClick={() => setBaseline((b) => Math.min(1000, Math.round(100 / Math.max(0.5, 100 / b - 0.5) * 2) / 2))} aria-label="Fewer days">−</button><b>{(Math.round(100 / baseline * 2) / 2)}</b>
+                    <button onClick={() => setBaseline((b) => Math.max(0.5, Math.round(100 / (100 / b + 0.5) * 2) / 2))} aria-label="More days">+</button></div>
+                  <div className="small muted" style={{ marginTop: 6 }}>= {pct(baseline)} of a vape a day</div></div>
+              ) : (
+                <div className="field"><span>Cigs a day when you started</span>
+                  <div className="stepper"><button onClick={() => setBaseline((b) => Math.max(0.5, b - 0.5))} aria-label="Less">−</button><b>{half(baseline)}</b>
+                    <button onClick={() => setBaseline((b) => Math.min(100, b + 0.5))} aria-label="More">+</button></div></div>
+              )}
+              <label className="field" style={{ marginBottom: 0 }}><span>{isVape(s) ? 'Price of one vape (₹)' : 'Price per cig (₹)'}</span>
+                <input inputMode="decimal" value={isVape(s) ? String(Math.round(Number(price) * 100)) : price} onChange={(e) => { const v = e.target.value.replace(/[^0-9.]/g, ''); setPrice(isVape(s) ? String(Number(v) / 100) : v); }} /></label>
             </div>
           )}
           <button className="btn fire block" onClick={async () => {

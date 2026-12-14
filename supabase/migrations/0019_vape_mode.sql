@@ -1,0 +1,2 @@
+-- Vape mode (disposables): unit = 1% of a vape; profiles.habit/vape_level; bo_vape_setup, bo_vape_checkin(level,new,yesterday), bo_vape_undo;
+-- bo_state adds habit; baseline limit 1000; smoke_logs qty any half; nightly 22:00 IST check-in reminder (cron bo-vape-reminder). Applied via MCP.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet } from '../ui';
-import { half, inr, dateOnly, play, XP_REASONS, level } from '../lib';
+import { half, inr, dateOnly, play, XP_REASONS, level, isVape, pct } from '../lib';
 import { DAY_HOURS, DOW, hourLabel, minsLabel, fmtGap, addDays, diffDays, type Analysis } from '../insights';
 
 const longDate = (d: string) => new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -24,7 +24,7 @@ function Bar({ pct, color }: { pct: number; color: string }) {
 
 // Home-screen tracker, like a weight-goal card: target date, how far along, and whether you're on pace.
 export function QuitCard() {
-  const { an, setTab } = useApp();
+  const { an, setTab, s } = useApp();
   const [editing, setEditing] = useState(false);
   if (!an) return null;
   const pt = paceText(an);
@@ -38,7 +38,7 @@ export function QuitCard() {
                 <div className="qbig">{an.quit.daysLeft}<span> days left</span></div></div>
               <button className="btn sm ghost" onClick={() => setEditing(true)}>Change</button>
             </div>
-            <div className="qrow"><span>Cut from {half(an.baseline)} a day</span><b>{Math.round(an.cutPct * 100)}%</b></div>
+            <div className="qrow"><span>Cut from {isVape(s) ? `${pct(an.baseline)} of a vape` : half(an.baseline)} a day</span><b>{Math.round(an.cutPct * 100)}%</b></div>
             <Bar pct={an.cutPct} color="var(--glow)" />
             <div className="qrow"><span>Time to your date</span><b>{Math.round(an.quit.timePct * 100)}%</b></div>
             <Bar pct={an.quit.timePct} color="var(--ink2)" />
@@ -209,8 +209,8 @@ export default function Stats() {
           <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => setQuitEdit(true)}>{an.quit ? 'Change' : 'Set'}</button></div>
         <div className="stats" style={{ marginTop: 10 }}>
           <div className="stat"><div className="v">{an.quit ? an.quit.daysLeft : '–'}</div><div className="k">days left</div></div>
-          <div className="stat"><div className="v">{Number.isFinite(an.avg7) ? an.avg7.toFixed(1) : '–'}</div><div className="k">a day, last 7</div></div>
-          <div className="stat"><div className="v">{Math.round(an.cutPct * 100)}%</div><div className="k">cut from {half(an.baseline)}</div></div>
+          <div className="stat"><div className="v">{Number.isFinite(an.avg7) ? (isVape(s) ? pct(an.avg7) : an.avg7.toFixed(1)) : '–'}</div><div className="k">a day, last 7</div></div>
+          <div className="stat"><div className="v">{Math.round(an.cutPct * 100)}%</div><div className="k">cut from {isVape(s) ? pct(an.baseline) : half(an.baseline)}</div></div>
         </div>
         {an.quit && <p className="small" style={{ margin: '0 2px 10px' }}>To hit zero by {longDate(an.quit.date)}, drop about <b>{an.quit.neededPerDay.toFixed(2)}</b> a day, every day.</p>}
         <TrendChart a={an} today={s.today} />

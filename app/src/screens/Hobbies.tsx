@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
-import { inr, dec, num, dateOnly, repeatText } from '../lib';
+import { inr, dec, num, dateOnly, repeatText, isVape, pct } from '../lib';
 
 type Mode = null | 'goal' | 'settle';
 
@@ -36,7 +36,7 @@ export default function Hobbies() {
       <section className="card" data-tour="pool">
         <h3>This year’s cig money, moved into hobbies</h3>
         <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.02em' }}>{inr(s.year_spend)}</div>
-        <div className="small muted" style={{ marginBottom: 10 }}>of a {inr(num(s.year.baseline) * num(s.year.price) * 365)} pool · cuts {dec(s.calc.spend_cut)} cigs a day</div>
+        <div className="small muted" style={{ marginBottom: 10 }}>of a {inr(num(s.year.baseline) * num(s.year.price) * 365)} pool · cuts {isVape(s) ? pct(num(s.calc.spend_cut)) + ' of a vape' : dec(s.calc.spend_cut) + ' cigs'} a day</div>
         <div className="xpbar"><i style={{ width: `${Math.min(100, (num(s.year_spend) / Math.max(1, num(s.year.baseline) * num(s.year.price) * 365)) * 100)}%` }} /></div>
       </section>
 

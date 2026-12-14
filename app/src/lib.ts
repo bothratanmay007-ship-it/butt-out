@@ -52,6 +52,7 @@ export type State = {
   quest: { week_start: string; title: string; kind: string; target: number; progress: number } | null;
   cravings_today: number; games_today: number; daily: Daily; notifications: Notif[];
   unconfirmed?: { day: string; allowance: number }[];
+  habit?: { kind: 'cig' | 'vape'; level: number | null; level_at: string | null; checked_today: boolean };
 };
 export type Gate = { member: false; today: string; has_members: boolean };
 
@@ -62,6 +63,11 @@ export const half = (n: number) => {
 };
 export const inr = (n: number) => '₹' + Math.round(num(n)).toLocaleString('en-IN');
 export const dec = (n: number, d = 2) => num(n).toFixed(d);
+// Vape mode: amounts are % of a disposable instead of cigarettes.
+export const isVape = (s: { habit?: { kind: string } }) => s.habit?.kind === 'vape';
+export const pct = (n: number) => `${Math.round(num(n) * 2) / 2}%`;
+export const amount = (s: { habit?: { kind: string } }, n: number) => (isVape(s) ? pct(n) : half(n));
+export const unitDay = (s: { habit?: { kind: string } }) => (isVape(s) ? 'of a vape a day' : 'cigs a day');
 
 export const LEVELS = [
   { name: 'Ember', at: 0 }, { name: 'Spark', at: 500 }, { name: 'Flame', at: 1500 },

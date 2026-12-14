@@ -91,8 +91,10 @@ function demoState(): State {
              raw: allowance + 0.2, allowance, carry: 0.2, smoked, over: Math.max(0, smoked - allowance),
              under: Math.max(0, allowance - smoked), xp: 0 };
   });
+  const vape = typeof location !== 'undefined' && location.search.includes('vape');
   return {
     member: true, today, now: new Date().toISOString(),
+    habit: vape ? { kind: 'vape' as const, level: 62, level_at: iso(60 * 20), checked_today: false } : { kind: 'cig' as const, level: null, level_at: null, checked_today: false },
     me: { id: ME, name: 'You', avatar: 'av:0', is_admin: true, sound: true, tutorial_done: false, goal_name: 'Goa trip', goal_amount: 25000, joined_at: iso(60 * 24 * 40) },
     invite_code: 'demo',
     year: { year_no: 1, start_date: addDays(today, -40), end_date: addDays(today, 324), baseline: 10, price: 28, day_no: 41, price_editable: false },
@@ -190,8 +192,15 @@ function demoRaw(today: string, quit: Raw['quit']): Raw {
   return { today, quit, scores: [{ id: ME, score: 2210 }, { id: 'd2', score: 2650 }, { id: 'd3', score: 1490 }, { id: 'd4', score: 860 }], logs, ledger, xp, cravings };
 }
 
+function demoVape(st: State): State {
+  if (!st.habit || st.habit.kind !== 'vape') return st;
+  st.year.baseline = 25; st.year.price = 9; st.calc = { ...st.calc, baseline: 25, raw: 22.7, allowance: 22.5, spend_cut: 4.26 };
+  st.logs_today = [{ id: 9, at: iso(60 * 20), qty: 12, source: 'vape' }];
+  const me = st.members.find((m) => m.id === ME); if (me) { me.today_smoked = 12; me.today_allowance = 22.5; }
+  return st;
+}
 export function makeDemo(): Api & { reset(): void } {
-  let s = demoState();
+  let s = demoVape(demoState());
   const freshQuit = (): Raw['quit'] => [
     { id: ME, quit_date: addDays(todayIST(), 75), quit_set_on: addDays(todayIST(), -20), quit_first: addDays(todayIST(), 75) },
     { id: 'd2', quit_date: addDays(todayIST(), 41), quit_set_on: addDays(todayIST(), -30), quit_first: addDays(todayIST(), 41) },
@@ -202,10 +211,19 @@ export function makeDemo(): Api & { reset(): void } {
   const meRow = () => s.members.find((m) => m.id === ME)!;
   return {
     demo: true,
-    reset() { s = demoState(); quit = freshQuit(); },
+    reset() { s = demoVape(demoState()); quit = freshQuit(); },
     async state() { return structuredClone(s); },
     async call<T>(fn: string, args: Record<string, unknown> = {}) {
       if (fn === 'bo_gcal_status') return { connected: false } as T;
+      if (fn === 'bo_vape_checkin') {
+        const last = Number(s.habit?.level ?? 100), lvl = Number(args.p_level);
+        const used = Math.round((args.p_new ? last + (100 - lvl) : last - lvl) * 2) / 2;
+        if (used < 0) throw new Error(`That’s higher than last time (${last}%). Did you start a new one?`);
+        if (used > 0 && !args.p_yesterday) { s.logs_today.unshift({ id: Date.now(), at: new Date().toISOString(), qty: used, source: 'vape' }); meRow().today_smoked += used; }
+        if (args.p_yesterday) s.unconfirmed = [];
+        s.habit = { kind: 'vape', level: lvl, level_at: new Date().toISOString(), checked_today: true };
+        return used as T;
+      }
       if (fn === 'bo_gcal_start') throw new Error('Demo: this would open Google sign-in.');
       if (fn === 'bo_insights') {
         const r = demoRaw(s.today, structuredClone(quit));

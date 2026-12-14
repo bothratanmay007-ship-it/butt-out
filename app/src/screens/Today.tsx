@@ -3,7 +3,8 @@ import { useApp } from '../ctx';
 import { Ring, Sheet, Icons, hardRefresh } from '../ui';
 import { QuitCard } from './Stats';
 import JoinRequests from './JoinRequests';
-import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo } from '../lib';
+import { VapeCheckinSheet } from './VapeCheckin';
+import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo, isVape, pct, amount } from '../lib';
 
 export default function Today({ onBell }: { onBell: () => void }) {
   const { s, act, toast, openCraving, setTab, setPlansSeg } = useApp();
@@ -16,6 +17,8 @@ export default function Today({ onBell }: { onBell: () => void }) {
   const [eTime, setETime] = useState(() => new Date(Date.now() - 3600e3).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }));
   const [fix, setFix] = useState<{ day: string; allowance: number } | null>(null);
   const [fixN, setFixN] = useState(0);
+  const [checkin, setCheckin] = useState<null | 'today' | 'yesterday'>(null);
+  const vape = isVape(s);
   const yesterday = new Date(new Date(s.today + 'T00:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);
   const unconfirmed = s.unconfirmed ?? [];
   async function logEarlier() {
@@ -70,7 +73,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
           <div className="small muted" style={{ margin: '4px 0 10px' }}>Was it really a zero day? XP for that day waits until you confirm.</div>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <button className="btn sm fire" onClick={async () => { const xp = await act<number>('bo_confirm_day', { p_day: u.day, p_smoked: 0 }); if (xp !== undefined) { play('win'); toast(`Zero day confirmed · +${xp} XP`); } }}>Yes, zero</button>
-            {u.day === yesterday && <button className="btn sm" onClick={() => { setFix(u); setFixN(Math.max(1, Math.round(Number(u.allowance)))); }}>No, I had some</button>}
+            {u.day === yesterday && <button className="btn sm" onClick={() => { if (vape) { setCheckin('yesterday'); return; } setFix(u); setFixN(Math.max(1, Math.round(Number(u.allowance)))); }}>{vape ? 'Check in for last night' : 'No, I had some'}</button>}
           </div>
         </div>
       ))}
@@ -92,18 +95,25 @@ export default function Today({ onBell }: { onBell: () => void }) {
       <section className="card" data-tour="ring">
         <div className="hero">
           <Ring value={smoked} max={allowance} over={over}>
-            <div className="big">{over ? half(-left) : half(left)}</div>
-            <div className="lbl">{over ? 'over today' : left === 0 ? 'that’s today’s last' : 'left today'}</div>
-            <div className="lbl" style={{ marginTop: 2 }}>{half(smoked)} of {half(allowance)}</div>
+            <div className="big">{amount(s, over ? -left : left)}</div>
+            <div className="lbl">{over ? 'over today' : left === 0 ? (vape ? 'today’s all used' : 'that’s today’s last') : vape ? 'of a vape left today' : 'left today'}</div>
+            <div className="lbl" style={{ marginTop: 2 }}>{amount(s, smoked)} of {amount(s, allowance)}</div>
           </Ring>
         </div>
+        {vape ? (
+          <>
+            <button className="btn fire block" style={{ marginBottom: 10 }} onClick={() => setCheckin('today')}>{s.habit?.checked_today ? 'Check in again' : 'Check in: what’s your vape at?'}</button>
+            <div className="small muted" style={{ textAlign: 'center', marginBottom: 6 }}>Your vape is at <b>{pct(num(s.habit?.level ?? 100))}</b>{s.habit?.checked_today ? ' · checked in today ✓' : ' · once a day is enough, ideally at night'}</div>
+          </>
+        ) : (
         <div className="logbtns" data-tour="log">
           <button className="btn fire" onClick={() => log(1)} aria-label="Log one">+1</button>
           <button className="btn" onClick={() => log(0.5)} aria-label="Log half" data-tour="loghalf">+½</button>
         </div>
+        )}
         <div className="grid2">
-          <button className="btn ghost sm" onClick={() => setWhy(true)} data-tour="why">Why {half(allowance)} today?</button>
-          <button className="btn ghost sm" onClick={() => setEarlier(true)} data-tour="earlier">Log one from earlier</button>
+          <button className="btn ghost sm" onClick={() => setWhy(true)} data-tour="why">Why {amount(s, allowance)} today?</button>
+          {vape ? <span /> : <button className="btn ghost sm" onClick={() => setEarlier(true)} data-tour="earlier">Log one from earlier</button>}
         </div>
       </section>
 
@@ -167,22 +177,23 @@ export default function Today({ onBell }: { onBell: () => void }) {
       <section className="card tight">
         <div className="row between" style={{ padding: '10px 18px 4px' }}><h3 style={{ margin: 0 }}>Today’s log</h3><span className="small muted">tap a line to remove it</span></div>
         <div className="list">
-          {s.logs_today.length === 0 && <div className="muted small">Nothing logged yet today.</div>}
+          {s.logs_today.length === 0 && <div className="muted small">{vape ? 'No check-in yet today.' : 'Nothing logged yet today.'}</div>}
           {s.logs_today.map((l) => confirmId === l.id ? (
             <div key={l.id} className="confirm-row">
-              <span className="grow"><span className="t">Remove {half(l.qty)} at {clock(l.at)}?</span></span>
+              <span className="grow"><span className="t">{l.source === 'vape' ? `Undo this check-in (${pct(l.qty)})?` : `Remove ${half(l.qty)} at ${clock(l.at)}?`}</span></span>
               <button className="btn sm" onClick={() => setConfirmId(null)}>Keep</button>
-              <button className="btn sm danger" onClick={async () => { setConfirmId(null); await act('bo_undo_log', { p_id: l.id }, 'Removed'); }}>Remove</button>
+              <button className="btn sm danger" onClick={async () => { setConfirmId(null); await act(l.source === 'vape' ? 'bo_vape_undo' : 'bo_undo_log', l.source === 'vape' ? {} : { p_id: l.id }, 'Removed'); }}>Remove</button>
             </div>
           ) : (
-            <button key={l.id} onClick={() => setConfirmId(l.id)} style={{ width: '100%', textAlign: 'left' }} aria-label={`Remove ${half(l.qty)} logged at ${clock(l.at)}`}>
-              <span className="grow"><span className="t">{half(l.qty)}</span> <span className="s">· {clock(l.at)} · {timeAgo(l.at)}</span></span>
-              <span className="pill">{l.source === 'shortcut' ? 'Shortcut' : l.source === 'android' ? 'Android' : 'App'}</span>
+            <button key={l.id} onClick={() => { if (l.source === 'vape' && l.id !== s.logs_today.find((x) => x.source === 'vape')?.id) { toast('Only your latest check-in can be undone'); return; } setConfirmId(l.id); }} style={{ width: '100%', textAlign: 'left' }} aria-label={`Remove ${amount(s, l.qty)} logged at ${clock(l.at)}`}>
+              <span className="grow"><span className="t">{l.source === 'vape' ? `Used ${pct(l.qty)}` : half(l.qty)}</span> <span className="s">· {clock(l.at)} · {timeAgo(l.at)}</span></span>
+              <span className="pill">{l.source === 'vape' ? 'Check-in' : l.source === 'shortcut' ? 'Shortcut' : l.source === 'android' ? 'Android' : 'App'}</span>
             </button>
           ))}
         </div>
       </section>
 
+      {checkin && <VapeCheckinSheet yesterday={checkin === 'yesterday'} onClose={() => setCheckin(null)} />}
       {earlier && (
         <Sheet title="Log one from earlier" onClose={() => setEarlier(false)}>
           <div className="field"><span>How much</span><div className="chips">
@@ -204,7 +215,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
       )}
 
       {why && (
-        <Sheet title={`Why ${half(allowance)} today`} onClose={() => setWhy(false)}>
+        <Sheet title={`Why ${amount(s, allowance)} today`} onClose={() => setWhy(false)}>
           <div className="card math">
             <div className="r"><span>Your daily baseline</span><b>{dec(s.calc.baseline)}</b></div>
             <div className="r"><span>− Hobby spending ({inr(s.year_spend)} ÷ 365 ÷ {inr(s.year.price)})</span><b>−{dec(s.calc.spend_cut)}</b></div>

@@ -15,6 +15,7 @@ import Tour, { STEPS } from './Tour';
 import Stats from './screens/Stats';
 import JoinRequests from './screens/JoinRequests';
 import { InstallSheet, isInstalled } from './screens/Setup';
+import { LevelPicker } from './screens/VapeCheckin';
 import { analyse, addDays, type Raw } from './insights';
 
 const params = new URLSearchParams(location.search);
@@ -337,17 +338,25 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
   const [base, setBase] = useState(10);
   const [price, setPrice] = useState('28');
   const [quitBy, setQuitBy] = useState(() => addDays(gate.today, 90));
+  const [habit, setHabit] = useState<'cig' | 'vape'>('cig');
+  const [vPrice, setVPrice] = useState('900');
+  const [vDays, setVDays] = useState(4);
+  const [vLevel, setVLevel] = useState(100);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const p = Number(price) || 0;
-  const pool = base * p * 365;
+  const vape = habit === 'vape';
+  // Vape unit = 1% of a disposable: per day = 100 ÷ days it lasts; price per unit = vape price ÷ 100.
+  const p = vape ? (Number(vPrice) || 0) / 100 : Number(price) || 0;
+  const dayAmt = vape ? Math.round((100 / vDays) * 2) / 2 : base;
+  const pool = dayAmt * p * 365;
   const [approved, setApproved] = useState(false);
   const blocked = gate.has_members && !code && !approved;
 
   async function join() {
     setBusy(true); setError(null);
     try {
-      await live.call('bo_join', { p_name: name.trim(), p_avatar: avatar, p_baseline: base, p_price: p, p_code: code });
+      await live.call('bo_join', { p_name: name.trim(), p_avatar: avatar, p_baseline: dayAmt, p_price: p, p_code: code });
+      if (vape) await live.call('bo_vape_setup', { p_level: vLevel });
       if (quitBy && quitBy > gate.today) await live.call('bo_set_quit_date', { p_date: quitBy }).catch(() => undefined);
       await onDone();
     } catch (e) { setError((e as Error).message); setBusy(false); }
@@ -364,14 +373,33 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
         <div className="field"><span>Pick your face</span><AvatarPicker value={avatar} onPick={setAvatar} /></div>
       </section>
       <section className="card">
+        <div className="field"><span>What are you quitting?</span>
+          <div className="seg" role="tablist" style={{ margin: 0 }}>
+            <button role="tab" aria-selected={!vape} className={!vape ? 'on' : ''} onClick={() => setHabit('cig')}>🚬 Cigarettes</button>
+            <button role="tab" aria-selected={vape} className={vape ? 'on' : ''} onClick={() => setHabit('vape')}>💨 Disposable vape</button>
+          </div>
+          <div className="small muted" style={{ margin: '6px 4px 0' }}>{vape ? 'No tapping all day: you check in once a day with how much is left.' : 'Smoke and vape both? Pick the one you do more.'}</div>
+        </div>
+        {vape ? (
+          <>
+            <label className="field"><span>Price of one vape (₹)</span><input inputMode="decimal" value={vPrice} onChange={(e) => setVPrice(e.target.value.replace(/[^0-9.]/g, ''))} /></label>
+            <div className="field"><span>How many days does one last you, honestly?</span>
+              <div className="stepper"><button onClick={() => setVDays((d) => Math.max(0.5, d - 0.5))} aria-label="Fewer days">−</button><b>{vDays}</b>
+                <button onClick={() => setVDays((d) => Math.min(60, d + 0.5))} aria-label="More days">+</button></div></div>
+            <div className="field"><span>How much is left on the one you’re using now?</span><LevelPicker value={vLevel} onChange={setVLevel} /></div>
+          </>
+        ) : (
+          <>
         <div className="field"><span>How many a day, honestly, right now?</span>
           <div className="stepper"><button onClick={() => setBase((b) => Math.max(0.5, b - 0.5))} aria-label="Less">−</button><b>{half(base)}</b>
             <button onClick={() => setBase((b) => Math.min(100, b + 0.5))} aria-label="More">+</button></div></div>
         <label className="field"><span>Price of one (₹), locked for the year</span><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} /></label>
+          </>
+        )}
         <div className="banner">
-          <div className="small muted">Your yearly cig pool</div>
+          <div className="small muted">{vape ? 'Your yearly vape pool' : 'Your yearly cig pool'}</div>
           <div style={{ fontSize: 30, fontWeight: 800 }}>{inr(pool)}</div>
-          <div className="small">{half(base)} × {inr(p)} × 365. Every rupee you move into a new hobby lowers your daily allowance.</div>
+          <div className="small">{vape ? `${inr(Number(vPrice) || 0)} every ${vDays} day${vDays === 1 ? '' : 's'} × 365 (${dayAmt}% of a vape a day)` : `${half(base)} × ${inr(p)} × 365`}. Every rupee you move into a new hobby lowers your daily allowance.</div>
         </div>
       </section>
       <section className="card">
