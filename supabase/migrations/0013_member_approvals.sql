@@ -1,0 +1,3 @@
+-- Personal invite links (?join=code&by=member) and any member can approve "ask to join" requests.
+-- Applied via MCP as 0013_member_approvals; see the database for the exact function bodies:
+--   join_requests.invited_by, bo_request_join(text, uuid), bo_join_requests() (all members), bo_decide_join() (any member).

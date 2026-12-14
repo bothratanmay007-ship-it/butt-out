@@ -23,6 +23,7 @@ const store = {
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 if (params.get('join')) store.set('bo_join', params.get('join')!);
+if (params.get('by')) store.set('bo_by', params.get('by')!);
 if (params.has('r')) { params.delete('r'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }
 const pendingLog = params.get('log');
 if (params.has('join') || params.has('log')) history.replaceState(null, '', location.pathname);
@@ -303,7 +304,7 @@ function Landing() {
   async function google() {
     setBusy(true);
     const j = store.get('bo_join');
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + import.meta.env.BASE_URL + (j ? `?join=${encodeURIComponent(j)}` : '') } });
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + import.meta.env.BASE_URL + (j ? `?join=${encodeURIComponent(j)}${store.get('bo_by') ? `&by=${encodeURIComponent(store.get('bo_by')!)}` : ''}` : '') } });
     if (error) { setBusy(false); alertLike(error.message); }
   }
   return (
@@ -396,6 +397,7 @@ function AskToJoin({ onApproved }: { onApproved: () => void }) {
   useEffect(() => { void check(); }, [check]);
   useEffect(() => { if (st?.status !== 'pending') return; const t = setInterval(check, 8000); return () => clearInterval(t); }, [st, check]);
   function useLink() {
+    const by = /[?&]by=([^&\s]+)/.exec(link.trim()); if (by) store.set('bo_by', decodeURIComponent(by[1]));
     const m = /[?&]join=([^&\s]+)/.exec(link.trim()) ?? /^([A-Za-z0-9_-]{4,})$/.exec(link.trim());
     if (!m) { setErr('That doesn’t look like an invite link.'); return; }
     store.set('bo_join', decodeURIComponent(m[1])); location.href = import.meta.env.BASE_URL;
@@ -416,7 +418,7 @@ function AskToJoin({ onApproved }: { onApproved: () => void }) {
           <label className="field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="So they know it’s you" maxLength={40} /></label>
           <button className="btn fire block" disabled={busy || !name.trim()} onClick={async () => {
             setBusy(true); setErr(null);
-            try { const r = await live.call<string>('bo_request_join', { p_name: name.trim() }); void fetch(`${FN}/push-send`, { method: 'POST' }).catch(() => undefined); if (r === 'approved') onApproved(); else setSt({ status: 'pending' }); }
+            try { const r = await live.call<string>('bo_request_join', { p_name: name.trim(), p_by: store.get('bo_by') || null }); void fetch(`${FN}/push-send`, { method: 'POST' }).catch(() => undefined); if (r === 'approved') onApproved(); else setSt({ status: 'pending' }); }
             catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
           }}>{busy ? 'Sending…' : 'Ask to join'}</button>
           <div className="small muted" style={{ margin: '18px 0 6px' }}>Have an invite link? Paste it here.</div>

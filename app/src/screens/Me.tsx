@@ -40,7 +40,7 @@ export default function Me() {
 
   const calHttps = `${FN}/cal-feed?t=${tokens?.calendar ?? '…'}`;
   const calWebcal = calHttps.replace(/^https:/, 'webcal:');
-  const invite = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}`;
+  const invite = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}&by=${s.me.id}`;
 
   async function copy(text: string, what: string) {
     try { await navigator.clipboard.writeText(text); toast(`${what} copied`); } catch { toast('Copy failed: long-press to select'); }

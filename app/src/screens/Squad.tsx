@@ -12,7 +12,7 @@ export default function Squad() {
   const [view, setView] = useState<'board' | 'feed'>('board');
   const [pick, setPick] = useState<Member | null>(null);
   const board = [...s.members].sort((a, b) => b.xp - a.xp);
-  const link = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}`;
+  const link = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}&by=${s.me.id}`;
 
 
   async function invite() {
