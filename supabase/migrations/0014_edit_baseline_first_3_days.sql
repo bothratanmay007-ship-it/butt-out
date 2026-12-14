@@ -1,0 +1,3 @@
+-- Cigs per day (baseline) can be corrected in the first 3 days of your year, like the price.
+-- Applied via MCP: bo_set_baseline(numeric) — validates 0.5..100 in halves, same 3-day window as bo_set_price,
+-- updates years.baseline (applies from today; closed days keep their stored baseline) and posts to the squad feed.

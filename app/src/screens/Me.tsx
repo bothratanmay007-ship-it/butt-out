@@ -20,6 +20,7 @@ export default function Me() {
   const [name, setName] = useState(s.me.name);
   const [avatar, setAvatar] = useState(s.me.avatar);
   const [price, setPrice] = useState(String(s.year.price));
+  const [baseline, setBaseline] = useState(Number(s.year.baseline));
   const [guide, setGuide] = useState<null | 'ios' | 'android' | 'cal'>(null);
   const [leaving, setLeaving] = useState(false);
   const [leaveText, setLeaveText] = useState('');
@@ -85,7 +86,7 @@ export default function Me() {
       <section className="card">
         <h2>Your year</h2>
         <div className="grid2">
-          <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{half(s.year.baseline)}</div><div className="k">start, cigs a day</div></div>
+          <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{half(s.year.baseline)}</div><div className="k">start, cigs a day{s.year.price_editable ? ' · editable' : ' · locked'}</div></div>
           <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{inr(s.year.price)}</div><div className="k">price per cig{s.year.price_editable ? ' · editable' : ' · locked'}</div></div>
           <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{me?.cut_pct == null ? '–' : `${me.cut_pct}%`}</div><div className="k">cut, last 7 days</div></div>
           <div className="stat" style={{ background: 'var(--card2)' }}><div className="v">{inr(s.not_burned)}</div><div className="k">not burned</div></div>
@@ -179,11 +180,20 @@ export default function Me() {
         <Sheet title="Edit profile" onClose={() => setEdit(false)}>
           <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></label>
           <div className="field"><span>Avatar</span><AvatarPicker value={avatar} onPick={setAvatar} taken={s.members.filter((m) => m.id !== s.me.id).map((m) => m.avatar)} /></div>
-          {s.year.price_editable && <label className="field"><span>Price per cig (₹), editable for the first 3 days of your year</span>
-            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} /></label>}
+          {s.year.price_editable && (
+            <div className="card" style={{ background: 'var(--card2)' }}>
+              <div className="small muted" style={{ marginBottom: 10 }}>You can correct these for the first 3 days of your year (day {s.year.day_no} of 3). After that they’re locked. Changes apply from today, and the squad sees them.</div>
+              <div className="field"><span>Cigs a day when you started</span>
+                <div className="stepper"><button onClick={() => setBaseline((b) => Math.max(0.5, b - 0.5))} aria-label="Less">−</button><b>{half(baseline)}</b>
+                  <button onClick={() => setBaseline((b) => Math.min(100, b + 0.5))} aria-label="More">+</button></div></div>
+              <label className="field" style={{ marginBottom: 0 }}><span>Price per cig (₹)</span>
+                <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} /></label>
+            </div>
+          )}
           <button className="btn fire block" onClick={async () => {
             const ok = await act('bo_update_profile', { p_name: name, p_avatar: avatar, p_sound: null, p_goal_name: s.me.goal_name, p_goal_amount: s.me.goal_amount });
             if (ok !== undefined && s.year.price_editable && Number(price) !== Number(s.year.price)) await act('bo_set_price', { p_price: Number(price) });
+            if (ok !== undefined && s.year.price_editable && baseline !== Number(s.year.baseline)) await act('bo_set_baseline', { p_baseline: baseline });
             if (ok !== undefined) { setEdit(false); toast('Saved'); }
           }}>Save</button>
         </Sheet>
