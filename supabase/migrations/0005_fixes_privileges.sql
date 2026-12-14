@@ -1,7 +1,7 @@
--- Pending: apply next session (Supabase asked for confirmation while Tanmay was away).
+-- Applied 14 Dec 2026. bo_selftest dropped; bo_tick now uses bo_hobby_for_e.
 -- 1) New functions are not executable by anon/authenticated unless granted.
 alter default privileges for role postgres in schema public revoke execute on functions from public, anon, authenticated;
-revoke execute on function public.bo_selftest() from public, anon, authenticated;
+drop function if exists public.bo_selftest();
 
 -- 2) Hobbies auto-created from a plan keep the plan's emoji.
 create or replace function public.bo_hobby_for_e(p_uid uuid, p_name text, p_emoji text) returns bigint
