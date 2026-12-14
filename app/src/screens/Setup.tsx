@@ -3,9 +3,6 @@ import { useApp } from '../ctx';
 import { Sheet } from '../ui';
 import { FN } from '../api';
 
-// Ready-made iPhone shortcut (iCloud link). When set, iPhone setup becomes: copy code → tap → paste.
-export const SHORTCUT_ICLOUD = '';
-
 // Prompt for iOS 27's "Describe a Shortcut" (Apple Intelligence builds it).
 export const shortcutPrompt = (l1: string, l2: string) => `Create a shortcut named "Water" with a blue water drop icon.
 
@@ -92,39 +89,29 @@ function TestButton({ token }: { token: string | undefined }) {
 export function IosSetup({ onClose }: { onClose: () => void }) {
   const t = useTokens();
   const link = (q: string) => `${FN}/quick-log?t=${t?.quicklog ?? '…'}&q=${q}`;
-  const [mode, setMode] = useState<'pick' | 'quick' | 'build' | 'ai'>('pick');
 
   const backTap: Step = {
-    title: 'Set it to a double-tap on the back',
+    title: 'Set it to a triple-tap on the back',
     body: <>
-      <p>Open <b>Settings</b> → <b>Accessibility</b> → <b>Touch</b> → <b>Back Tap</b> → <b>Double Tap</b>, scroll to <b>Shortcuts</b> and pick <b>Water</b>.</p>
+      <p>Open <b>Settings</b> → <b>Accessibility</b> → <b>Touch</b> → <b>Back Tap</b> → <b>Triple Tap</b>, scroll to <b>Shortcuts</b> and pick <b>Water</b>. Leave Double Tap on <b>None</b> so a light knock doesn’t set it off.</p>
       <p className="small muted">Other ways to run it: the <b>Action Button</b> (iPhone 15 Pro and later: Settings → Action Button → Shortcut → Water), a <b>Control Center</b> button, a Home Screen widget, or say “<b>Hey Siri, Water</b>”.</p>
       <p className="small muted">Apple doesn’t let websites open Settings pages directly, so this one is by hand.</p>
     </>,
-    mock: <div className="mock-list"><div>Back Tap</div><div className="on">Double Tap <span>Water ›</span></div><div>Triple Tap <span>None ›</span></div></div>,
+    mock: <div className="mock-list"><div>Back Tap</div><div>Double Tap <span>None ›</span></div><div className="on">Triple Tap <span>Water ›</span></div></div>,
   };
   const test: Step = {
     title: 'Test it',
     body: <>
       <p>First check your code here. This logs nothing:</p>
       <TestButton token={t?.quicklog} />
-      <p style={{ marginTop: 12 }}>Then double-tap the back of your phone, pick <b>½ glass</b>, and you should see <b>💧 Logged</b>. Open BO and you’ll see it on Today; tap it there to remove the test.</p>
+      <p style={{ marginTop: 12 }}>Then triple-tap the back of your phone, pick <b>½ glass</b>, and you should see <b>💧 Logged</b>. Open BO and you’ll see it on Today; tap it there to remove the test.</p>
       <p className="small muted">The first run, iPhone asks “Allow Water to connect to supabase.co?” Tap <b>Always Allow</b> so it never asks again.</p>
     </>,
   };
 
-  const quickSteps: Step[] = [
-    { title: 'Copy your private code', body: <><p>The shortcut asks for this once, when you add it.</p>{t && <CopyRow label="Your code" value={t.quicklog} />}</> },
-    { title: 'Add the shortcut', body: <>
-      <p>Tap below, then <b>Add Shortcut</b>. When it asks for your BO code, paste it.</p>
-      <a className="btn fire block" href={SHORTCUT_ICLOUD} target="_blank" rel="noreferrer">Get the Water shortcut</a>
-    </> },
-    backTap, test,
-  ];
-
   const aiSteps: Step[] = [
     { title: 'Copy your prompt', body: <>
-      <p>This prompt already has your private links in it. Needs iOS 27 and an iPhone with Apple Intelligence (15 Pro or newer).</p>
+      <p>This prompt already has your private links in it. You need iOS 27 on an iPhone with Apple Intelligence (iPhone 15 Pro or newer).</p>
       {t && <CopyRow label="Prompt" value={shortcutPrompt(link('1'), link('0.5'))} />}
     </> },
     { title: 'Paste it into Shortcuts', body: <>
@@ -141,49 +128,12 @@ export function IosSetup({ onClose }: { onClose: () => void }) {
     backTap, test,
   ];
 
-  const buildSteps: Step[] = [
-    { title: 'Start a new shortcut', body: <>
-      <p>Tap below. It opens the Shortcuts app on a new, empty shortcut.</p>
-      <a className="btn fire block" href="shortcuts://create-shortcut">Open Shortcuts</a>
-      <p className="small muted" style={{ marginTop: 10 }}>Then tap the name at the top → <b>Rename</b> → type <b>Water</b>. Tap the icon to pick a 💧 drop and a blue colour, so it looks like a water tracker.</p>
-    </>, mock: <div className="mock-title">💧 Water <span>⌄</span></div> },
-    { title: 'Add a menu', body: <>
-      <p>Tap <b>Search for apps and actions</b>, type <b>menu</b>, tap <b>Choose from Menu</b>.</p>
-      <p>Rename the two options to <b>1 glass</b> and <b>½ glass</b> (tap each to edit).</p>
-    </>, mock: <A ic="☰" color="#8e8e93">Choose from Menu with <i>Prompt</i><div className="sc-opt">1 glass</div><div className="sc-opt">½ glass</div></A> },
-    { title: 'Link the first option', body: <>
-      <p>Copy link 1, then under <b>1 glass</b> add the action <b>Get Contents of URL</b>, tap the blue <b>URL</b> and paste.</p>
-      <CopyRow label="Link 1 (1 glass)" value={link('1')} />
-    </>, mock: <><div className="sc-case">1 glass</div><A ic="↓" color="#0a84ff">Get contents of <b className="sc-tok">bo…q=1</b></A></> },
-    { title: 'Link the second option', body: <>
-      <p>Same again under <b>½ glass</b>, with link 2.</p>
-      <CopyRow label="Link 2 (½ glass)" value={link('0.5')} />
-      <p className="small muted">Tip: drag each “Get Contents of URL” into its option so it sits between the option name and the next one.</p>
-    </>, mock: <><div className="sc-case">½ glass</div><A ic="↓" color="#0a84ff">Get contents of <b className="sc-tok">bo…q=0.5</b></A><div className="sc-case">End Menu</div></> },
-    { title: 'Add the confirmation', body: <>
-      <p>At the very bottom, after <b>End Menu</b>, add <b>Show Notification</b> and type <b>💧 Logged</b>. Tap <b>Done</b> in the top right.</p>
-    </>, mock: <A ic="🔔" color="#ff3b30">Show notification <b className="sc-tok">💧 Logged</b></A> },
-    backTap, test,
-  ];
-
   return (
     <Sheet title="iPhone quick log" onClose={onClose}>
       {!isIOS() && <div className="banner small">Do this on your iPhone. Open BO there, then Me → iPhone setup.</div>}
-      {mode === 'pick' && (
-        <>
-          <p className="small muted">Log from the back of your phone without opening BO. It shows up as a water tracker.</p>
-          <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('ai')}>
-            <div className="grow"><b>Let Apple Intelligence build it</b><div className="small muted">Copy one prompt, paste it in Shortcuts. iOS 27, iPhone 15 Pro or newer.</div></div><span className="pill fire">Fastest</span></button>
-          {SHORTCUT_ICLOUD && <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('quick')}>
-            <div className="grow"><b>One-tap setup</b><div className="small muted">Add a ready-made shortcut and paste your code. About 30 seconds.</div></div><span className="muted">›</span></button>}
-          <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setMode('build')}>
-            <div className="grow"><b>Build it yourself</b><div className="small muted">Seven guided steps. About 2 minutes.</div></div><span className="muted">›</span></button>
-        </>
-      )}
-      {mode === 'quick' && <Stepper steps={quickSteps} onDone={onClose} />}
-      {mode === 'build' && <Stepper steps={buildSteps} onDone={onClose} />}
-      {mode === 'ai' && <Stepper steps={aiSteps} onDone={onClose} />}
-      {mode !== 'pick' && <p className="small muted" style={{ marginTop: 14 }}>Your code and links are private. If someone else gets them, reset them in Me → Reset links.</p>}
+      <p className="small muted">Triple-tap the back of your phone to log, without opening BO. It shows up as a water tracker. Apple Intelligence builds the shortcut for you from one prompt.</p>
+      <Stepper steps={aiSteps} onDone={onClose} />
+      {<p className="small muted" style={{ marginTop: 14 }}>Your code and links are private. If someone else gets them, reset them in Me → Reset links.</p>}
     </Sheet>
   );
 }

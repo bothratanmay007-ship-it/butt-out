@@ -19,7 +19,7 @@ export const STEPS: Step[] = [
   { tab: 'plans', seg: 'plans', target: 'newplan', title: 'Add anything here', text: 'Plans, one-off buys and subscriptions, all from one + Add form. Plans work like a calendar invite.' },
   { tab: 'plans', seg: 'hobbies', target: 'pool', title: 'Your cig money is a pool', text: 'Spend it on NEW hobbies and your allowance drops. ₹4,000 at ₹28 a cig cuts about 0.39 a day, from that day on.' },
   { tab: 'plans', seg: 'hobbies', target: 'spend', title: 'Hobbies and money', text: 'Add a buy or subscription here too. Shared costs split like Splitwise, with balances right below.' },
-  { tab: 'me', target: 'setup', title: 'Log without opening the app', text: 'Set up the “Water” shortcut: double-tap the back of your iPhone, pick 1 glass or ½ glass. Looks like a water tracker to anyone else.' },
+  { tab: 'me', target: 'setup', title: 'Log without opening the app', text: 'Apple Intelligence builds a “Water” shortcut from one prompt. Triple-tap the back of your iPhone, pick 1 glass or ½ glass. Looks like a water tracker to anyone else.' },
   { tab: 'today', title: 'You’re set', text: 'Your real numbers start now. Replay this tour any time from Me.' },
 ];
 
