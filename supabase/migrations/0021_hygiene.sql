@@ -1,0 +1,1 @@
+-- Hygiene: pinned search_path on bo_daily_kind, bo_today, bo_week_start, bo_clean_attachments; revoked old bo_request_join(text). Applied via MCP.
