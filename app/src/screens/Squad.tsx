@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
+import { diffDays } from '../insights';
 import { BADGES, half, level, timeAgo, type Member } from '../lib';
 import { DuelForm } from './Play';
 
 export default function Squad() {
-  const { s, who, toast, act } = useApp();
+  const { s, who, toast, act, raw } = useApp();
   const [removing, setRemoving] = useState(false);
   const [view, setView] = useState<'board' | 'feed'>('board');
   const [pick, setPick] = useState<Member | null>(null);
@@ -42,6 +43,10 @@ export default function Squad() {
                   <div className="grow">
                     <div className="t">{m.name}{m.id === s.me.id && m.name !== 'You' ? ' (you)' : ''}</div>
                     <div className="s">{lv.name} · {m.streak}🔥 · {m.cut_pct == null ? 'new' : `${m.cut_pct}% cut`} · today {half(m.today_smoked)}/{allow == null ? '–' : half(allow)}</div>
+                    {(() => { const q = raw?.quit.find((x) => x.id === m.id); if (!q?.quit_date) return null;
+                      const left = diffDays(s.today, q.quit_date), tot = Math.max(1, diffDays(q.quit_set_on ?? s.today, q.quit_date));
+                      const moved = q.quit_first && q.quit_date > q.quit_first;
+                      return <div className="s" style={{ marginTop: 2 }}>🎯 {left > 0 ? `${left}d to quit` : 'quit day!'} · {Math.round(Math.min(1, (tot - left) / tot) * 100)}% of the way{moved ? ' · moved back' : ''}</div>; })()}
                   </div>
                   <b className="count">{m.xp.toLocaleString('en-IN')}</b>
                 </button>

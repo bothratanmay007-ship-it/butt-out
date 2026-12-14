@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet, HOBBY_EMOJIS, Av } from '../ui';
-import { inr, dec, num, dateOnly, play, repeatText } from '../lib';
+import { Sheet, Av } from '../ui';
+import AddForm from './AddForm';
+import { inr, dec, num, dateOnly, repeatText } from '../lib';
 
-type Mode = null | 'spend' | 'sub' | 'goal' | 'settle';
+type Mode = null | 'goal' | 'settle';
 
 export default function Hobbies() {
   const { s, act, who } = useApp();
@@ -13,48 +14,17 @@ export default function Hobbies() {
   const routinesFor = (name: string) => s.activities.filter((a) => a.repeat_freq !== 'none' && a.hobby_name.toLowerCase() === name.toLowerCase()
     && a.people.some((p) => p.user_id === s.me.id && p.status === 'going'));
   const [mode, setMode] = useState<Mode>(null);
-  const [hobbyId, setHobbyId] = useState<number | 'new'>(s.hobbies[0]?.id ?? 'new');
-  const [newName, setNewName] = useState('');
-  const [emoji, setEmoji] = useState('🎸');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
-  const [period, setPeriod] = useState<'month' | 'year'>('month');
+  const [adding, setAdding] = useState(false);
   const [goalName, setGoalName] = useState(s.me.goal_name ?? '');
   const [goalAmt, setGoalAmt] = useState(s.me.goal_amount ? String(s.me.goal_amount) : '');
   const hobbyName = (id: number) => s.hobbies.find((h) => h.id === id);
-  const amt = Number(amount);
-  const cutPerDay = amt > 0 ? amt / 365 / num(s.year.price) : 0;
   const goalPct = s.me.goal_amount ? Math.min(1, num(s.not_burned) / num(s.me.goal_amount)) : 0;
-
-  function open(m: Mode) {
-    setAmount(''); setNote(''); setNewName('');
-    setHobbyId(s.hobbies[0]?.id ?? 'new');
-    setMode(m);
-  }
-
-  async function ensureHobby(): Promise<number | undefined> {
-    if (hobbyId !== 'new') return hobbyId;
-    if (!newName.trim()) return undefined;
-    return act<number>('bo_add_hobby', { p_name: newName.trim(), p_emoji: emoji });
-  }
-
-  async function save() {
-    const h = await ensureHobby();
-    if (!h || !(amt > 0)) return;
-    const ok = mode === 'sub'
-      ? await act('bo_add_subscription', { p_hobby: h, p_title: note.trim() || 'Subscription', p_amount: amt, p_period: period }, `Allowance −${dec(cutPerDay)}/day from today`)
-      : await act('bo_add_expense', { p_hobby: h, p_amount: amt, p_note: note }, `Allowance −${dec(cutPerDay)}/day from today`);
-    if (ok !== undefined) { play('coin'); setMode(null); }
-  }
 
   const activeSubs = s.subs.filter((x) => x.status === 'active');
 
   return (
     <>
-      <div className="grid2" style={{ marginBottom: 14 }}>
-        <button className="btn fire" onClick={() => open('spend')} data-tour="spend">+ Hobby spend</button>
-        <button className="btn" onClick={() => open('sub')}>+ Subscription</button>
-      </div>
+      <button className="btn fire block" style={{ marginBottom: 14 }} onClick={() => setAdding(true)} data-tour="spend">+ Add a plan, buy or subscription</button>
       {toConfirm.map((x) => (
         <div className="banner" key={x.id}>
           <b>{who(x.from_user)?.name} says they paid you {inr(x.amount)}</b>
@@ -144,31 +114,7 @@ export default function Hobbies() {
         </div>
       </section>
 
-      {(mode === 'spend' || mode === 'sub') && (
-        <Sheet title={mode === 'sub' ? 'New subscription' : 'New hobby spend'} onClose={() => setMode(null)}>
-          <div className="field"><span>Hobby</span>
-            <div className="chips">
-              {s.hobbies.map((h) => <button key={h.id} className={'chip' + (hobbyId === h.id ? ' on' : '')} onClick={() => setHobbyId(h.id)}>{h.emoji} {h.name}</button>)}
-              <button className={'chip' + (hobbyId === 'new' ? ' on' : '')} onClick={() => setHobbyId('new')}>+ New hobby</button>
-            </div>
-          </div>
-          {hobbyId === 'new' && (
-            <>
-              <label className="field"><span>New hobby name</span><input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Bouldering" maxLength={40} /></label>
-              <div className="field"><span>Icon</span><div className="emojis">{HOBBY_EMOJIS.map((x) => <button key={x} className={emoji === x ? 'on' : ''} onClick={() => setEmoji(x)}>{x}</button>)}</div></div>
-            </>
-          )}
-          <label className="field"><span>Amount (₹)</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="4000" /></label>
-          <label className="field"><span>{mode === 'sub' ? 'What is it?' : 'Note (optional)'}</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'sub' ? 'Guitar lessons' : 'Yamaha F310'} maxLength={60} /></label>
-          {mode === 'sub' && (
-            <div className="field"><span>Billed</span><div className="chips">
-              <button className={'chip' + (period === 'month' ? ' on' : '')} onClick={() => setPeriod('month')}>Monthly</button>
-              <button className={'chip' + (period === 'year' ? ' on' : '')} onClick={() => setPeriod('year')}>Yearly</button></div></div>
-          )}
-          <div className="banner small">{amt > 0 ? <>From today your allowance drops by <b>{dec(cutPerDay)}</b> a day ({inr(amt)} ÷ 365 ÷ {inr(s.year.price)}). Past days stay as they were.</> : 'Only spend on hobbies or activities that are new to you.'}</div>
-          <button className="btn fire block" disabled={!(amt > 0) || (hobbyId === 'new' && !newName.trim())} onClick={save}>Save</button>
-        </Sheet>
-      )}
+      {adding && <AddForm initial="buy" onClose={() => setAdding(false)} />}
 
       {mode === 'settle' && settleWith && (
         <Sheet title={`Pay ${who(settleWith)?.name}`} onClose={() => setMode(null)}>

@@ -12,6 +12,8 @@ import Plans from './screens/Plans';
 import Me from './screens/Me';
 import Craving from './Craving';
 import Tour, { STEPS } from './Tour';
+import Stats from './screens/Stats';
+import { analyse, addDays, type Raw } from './insights';
 
 const params = new URLSearchParams(location.search);
 const DEMO_URL = params.has('demo');
@@ -38,6 +40,8 @@ export default function App() {
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [tourData, setTourData] = useState<State | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
+  const [raw, setRaw] = useState<Raw | null>(null);
+  const [tourRaw, setTourRaw] = useState<Raw | null>(null);
   const autoTourDone = useRef(false);
 
   const touring = tourStep !== null;
@@ -47,10 +51,11 @@ export default function App() {
     try {
       const st = await (DEMO_URL ? demoApi : live).state();
       setData(st); setErr(null);
+      if (st.member) void (DEMO_URL ? demoApi : live).call<Raw>('bo_insights').then(setRaw).catch(() => undefined);
     } catch (e) { setErr((e as Error).message); }
   }, [demoApi]);
 
-  const loadTour = useCallback(async () => { setTourData((await demoApi.state()) as State); }, [demoApi]);
+  const loadTour = useCallback(async () => { setTourData((await demoApi.state()) as State); setTourRaw(await demoApi.call<Raw>('bo_insights')); }, [demoApi]);
 
   // auth
   useEffect(() => {
@@ -80,6 +85,8 @@ export default function App() {
   useEffect(() => { if (!toastMsg) return; const t = setTimeout(() => setToastMsg(null), toastMsg.undo ? 5000 : 2600); return () => clearTimeout(t); }, [toastMsg]);
 
   const s = touring ? tourData : data && data.member ? (data as State) : null;
+  const rawNow = touring ? tourRaw : raw;
+  const an = useMemo(() => (s && rawNow ? analyse(rawNow, s.me.id, Number(s.year.baseline), s.logs_today.reduce((a, l) => a + Number(l.qty), 0)) : null), [s, rawNow]);
 
   const act = useCallback(async <T,>(fn: string, args: Record<string, unknown> = {}, ok?: string): Promise<T | undefined> => {
     try {
@@ -151,11 +158,11 @@ export default function App() {
   const unread = s.notifications.filter((n) => !n.read);
   const screens: Record<Tab, ReactElement> = {
     today: <Today onBell={() => { setBell(true); if (unread.length) void act('bo_mark_read'); }} />,
-    squad: <Squad />, play: <Play />, plans: <Plans />, me: <Me />,
+    squad: <Squad />, play: <Play />, plans: <Plans />, me: <Me />, stats: <Stats />,
   };
 
   return (
-    <AppCtx.Provider value={{ s, api, tab, setTab, act, toast, who, openCraving: (game?: Game, practice?: boolean) => setCraving({ game, practice }), plansSeg, setPlansSeg, startTour, refresh: load }}>
+    <AppCtx.Provider value={{ s, api, tab, setTab, act, toast, who, openCraving: (game?: Game, practice?: boolean) => setCraving({ game, practice }), plansSeg, setPlansSeg, startTour, refresh: load, raw: rawNow, an }}>
       <div className="app">
         {(DEMO_URL || touring) && <div className="demo-band">{touring ? 'Tour · sample data, nothing here is saved' : 'Demo · sample data'}</div>}
         {screens[tab]}
@@ -163,8 +170,8 @@ export default function App() {
       <div className="tabbar">
         <nav>
           {(['today', 'squad', 'play', 'plans', 'me'] as Tab[]).map((t) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); window.scrollTo({ top: 0 }); play('tap'); }} aria-label={t}>
-              {Icons[t]}<span>{t[0].toUpperCase() + t.slice(1)}</span>
+            <button key={t} className={tab === t || (t === 'today' && tab === 'stats') ? 'on' : ''} onClick={() => { setTab(t); window.scrollTo({ top: 0 }); play('tap'); }} aria-label={t}>
+              {Icons[t as 'today']}<span>{t[0].toUpperCase() + t.slice(1)}</span>
             </button>
           ))}
         </nav>
@@ -276,6 +283,7 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
   const [avatar, setAvatar] = useState(() => randomAvatar());
   const [base, setBase] = useState(10);
   const [price, setPrice] = useState('28');
+  const [quitBy, setQuitBy] = useState(() => addDays(gate.today, 90));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const p = Number(price) || 0;
@@ -286,6 +294,7 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
     setBusy(true); setError(null);
     try {
       await live.call('bo_join', { p_name: name.trim(), p_avatar: avatar, p_baseline: base, p_price: p, p_code: code });
+      if (quitBy && quitBy > gate.today) await live.call('bo_set_quit_date', { p_date: quitBy }).catch(() => undefined);
       await onDone();
     } catch (e) { setError((e as Error).message); setBusy(false); }
   }
@@ -316,6 +325,14 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
           <div style={{ fontSize: 30, fontWeight: 800 }}>{inr(pool)}</div>
           <div className="small">{half(base)} × {inr(p)} × 365. Every rupee you move into a new hobby lowers your daily allowance.</div>
         </div>
+      </section>
+      <section className="card">
+        <label className="field"><span>🎯 Quit by (your target day for zero)</span><input type="date" value={quitBy} min={addDays(gate.today, 1)} max={addDays(gate.today, 730)} onChange={(e) => setQuitBy(e.target.value)} /></label>
+        <div className="chips" style={{ marginBottom: 8 }}>
+          {[30, 60, 90, 180].map((n) => <button key={n} className={'chip' + (quitBy === addDays(gate.today, n) ? ' on' : '')} onClick={() => setQuitBy(addDays(gate.today, n))}>{n} days</button>)}
+          <button className={'chip' + (!quitBy ? ' on' : '')} onClick={() => setQuitBy('')}>Decide later</button>
+        </div>
+        <div className="small muted">Your home screen tracks how far along you are and whether you’re on pace. The squad sees it. Pulling it in later is free; pushing it back costs XP.</div>
       </section>
       {error && <div className="banner" style={{ color: 'var(--bad)' }}>{error}</div>}
       <button className="btn fire block" disabled={busy || !name.trim() || !(p > 0)} onClick={join}>{busy ? 'Setting up…' : 'Start'}</button>

@@ -46,9 +46,17 @@ Deno.serve(async (req) => {
     if (rep === "none" && start.getTime() < cutoff) continue;
     if (rep !== "none" && a.repeat_until && new Date(`${a.repeat_until}T23:59:59+05:30`).getTime() < cutoff) continue;
     const end = new Date(start.getTime() + (a.duration_min as number) * 60e3);
-    lines.push("BEGIN:VEVENT", `UID:plan-${a.id}@bo`, `DTSTAMP:${now}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    const allDay = a.all_day === true;
+    const dOnly = (d: Date) => istDate(d).replace(/-/g, "");
+    lines.push("BEGIN:VEVENT", `UID:plan-${a.id}@bo`, `DTSTAMP:${now}`,
+      allDay ? `DTSTART;VALUE=DATE:${dOnly(start)}` : `DTSTART:${stamp(start)}`,
+      allDay ? `DTEND;VALUE=DATE:${dOnly(end)}` : `DTEND:${stamp(end)}`,
       fold(`SUMMARY:${esc(`${a.emoji} ${a.title}`)}`));
     if (a.place) lines.push(fold(`LOCATION:${esc(a.place as string)}`));
+    const atts = (Array.isArray(a.attachments) ? a.attachments : []) as { name: string; url: string }[];
+    const desc = [a.description as string | null, ...atts.map((f) => `${f.name}: ${f.url}`)].filter(Boolean).join("\n");
+    if (desc) lines.push(fold(`DESCRIPTION:${esc(desc)}`));
+    for (const f of atts) lines.push(fold(`ATTACH:${f.url}`));
     if (rep !== "none") {
       let rule = `RRULE:FREQ=${rep.toUpperCase()};INTERVAL=${a.repeat_interval}`;
       const days = (a.repeat_days as number[]) ?? [];
@@ -59,10 +67,11 @@ Deno.serve(async (req) => {
       // Skipped sessions: same time of day as the first session.
       const offsetMs = start.getTime() - new Date(`${istDate(start)}T00:00:00+05:30`).getTime();
       for (const s of (skips ?? []).filter((k) => k.activity_id === a.id)) {
-        lines.push(`EXDATE:${stamp(new Date(new Date(`${s.occ_date}T00:00:00+05:30`).getTime() + offsetMs))}`);
+        lines.push(allDay ? `EXDATE;VALUE=DATE:${String(s.occ_date).replace(/-/g, "")}` : `EXDATE:${stamp(new Date(new Date(`${s.occ_date}T00:00:00+05:30`).getTime() + offsetMs))}`);
       }
     }
-    lines.push("BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", fold(`DESCRIPTION:${esc(a.title as string)}`), "END:VALARM", "END:VEVENT");
+    if (!allDay) lines.push("BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", fold(`DESCRIPTION:${esc(a.title as string)}`), "END:VALARM");
+    lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return new Response(lines.join("\r\n") + "\r\n", {

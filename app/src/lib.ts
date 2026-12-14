@@ -17,7 +17,9 @@ export type Activity = {
   repeat_until: string | null; repeat_count: number | null;
   next_date: string | null; today_session: boolean; yesterday_session: boolean; upcoming: string[];
   my_done: string[]; my_skips: string[]; done_today: string[]; streak: number; sessions_done: number;
+  description?: string | null; all_day?: boolean; attachments?: Attachment[];
 };
+export type Attachment = { name: string; url: string; kind: 'file' | 'link'; mime?: string };
 export type Daily = { kind: string; title: string; progress: number; goal: number; ready: boolean; claimed: boolean };
 export type Sub = {
   id: number; hobby_id: number; title: string; amount: number; period: 'month' | 'year'; started_on: string; period_end: string;
@@ -91,6 +93,7 @@ export const XP_REASONS: Record<string, string> = {
   under: 'Under allowance', over: 'Over allowance', clean_day: 'Clean day', streak: 'Streak bonus', new_hobby: 'New hobby',
   game: 'Mini-game', craving: 'Beat a craving', activity: 'Group plan', badge: 'Badge', duel_win: 'Duel won',
   duel_loss: 'Duel lost', quest: 'Weekly quest', session: 'Routine session', habit_streak: 'Routine streak', daily: 'Daily challenge',
+  quit_set: 'Set a quit date', quit_earlier: 'Pulled quit date in', quit_later: 'Pushed quit date back',
 };
 
 export function timeAgo(iso: string, now = Date.now()) {
@@ -150,7 +153,7 @@ export function repeatText(a: Pick<Activity, 'repeat_freq' | 'repeat_interval' |
     const days = (a.repeat_days?.length ? a.repeat_days : [((start.getUTCDay() + 6) % 7) + 1]).map((d) => WEEKDAYS[d - 1]);
     base = `${n === 1 ? 'Every' : `Every ${n} weeks on`} ${days.length === 7 ? 'day' : days.join(', ')}`;
   }
-  if (a.repeat_freq === 'monthly') base = `${n === 1 ? 'Monthly' : `Every ${n} months`} on the ${ord(start.getUTCDate())}`;
+  if (a.repeat_freq === 'monthly') base = n === 12 ? `Every year on ${start.getUTCDate()} ${start.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })}` : `${n === 1 ? 'Monthly' : `Every ${n} months`} on the ${ord(start.getUTCDate())}`;
   const end = a.repeat_until ? ` · until ${dateOnly(a.repeat_until)}` : a.repeat_count ? ` · ${a.repeat_count} times` : '';
   return `${base} · ${t}${end}`;
 }

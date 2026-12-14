@@ -1,5 +1,6 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import type { State, Gate, Member, Activity } from './lib';
+import type { Raw } from './insights';
 
 export const SUPABASE_URL = 'https://cprvriofpklytbjpxujn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_j8kcC-vEU6TuoT7ARMobiA_zkJPEkr7';
@@ -37,6 +38,17 @@ export const live: Api = {
     return data as T;
   },
 };
+
+export async function uploadPlanFile(file: File): Promise<{ name: string; url: string; kind: 'file'; mime: string }> {
+  if (file.size > 10 * 1024 * 1024) throw new Error('Files up to 10 MB.');
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) throw new Error('Sign in first.');
+  const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+  const path = `${u.user.id}/${crypto.randomUUID()}-${safe}`;
+  const { error } = await sb.storage.from('plan-files').upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (error) throw new Error(/mime|type/i.test(error.message) ? 'That file type isn’t supported. Photos, PDFs and documents work.' : error.message);
+  return { name: file.name, url: sb.storage.from('plan-files').getPublicUrl(path).data.publicUrl, kind: 'file', mime: file.type };
+}
 
 export async function getSession(): Promise<Session | null> {
   const { data } = await sb.auth.getSession();
@@ -86,9 +98,9 @@ function demoState(): State {
     not_burned: 16240, year_spend: 14000,
     members: [
       m(ME, 'You', 'av:0', 2380, 6, 10, 31, 8.5, 3.5, ['first_clean', 'first_hobby', 'social']),
-      m('d2', 'Rohan', 'av:0', 2910, 9, 15, 38, 12, 5, ['first_clean', 'streak_7', 'first_hobby', 'zero_day']),
+      m('d2', 'Rohan', 'av:4', 2910, 9, 15, 38, 12, 5, ['first_clean', 'streak_7', 'first_hobby', 'zero_day']),
       m('d3', 'Kabir', 'av:10', 1640, 2, 8, 19, 7, 6.5, ['first_clean', 'craving_10']),
-      m('d4', 'Ishaan', 'av:3', 980, 0, 12, 8, 11.5, 12.5, ['first_hobby']),
+      m('d4', 'Ishaan', 'av:15', 980, 0, 12, 8, 11.5, 12.5, ['first_hobby']),
     ],
     feed: [
       { id: 9, user_id: 'd2', at: iso(12), kind: 'log', text: 'logged ½', data: {} },
@@ -139,15 +151,72 @@ function demoState(): State {
   };
 }
 
+
+// Sample history for Trends and the quit tracker: ~7 weeks trending down from 10 a day,
+// heavy after morning tea, mid-afternoon and late night, worse on Fridays and Saturdays.
+function demoRaw(today: string, quit: Raw['quit']): Raw {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ledger: Raw['ledger'] = [], logs: Raw['logs'] = [], cravings: Raw['cravings'] = [], xp: Raw['xp'] = [];
+  const weights = [0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 6, 4, 2, 3, 2, 3, 5, 4, 2, 3, 3, 4, 6, 4]; // by hour
+  const pick = () => { const t = weights.reduce((a, b) => a + b, 0); let r = rnd() * t; for (let h = 0; h < 24; h++) { r -= weights[h]; if (r <= 0) return h; } return 22; };
+  for (let i = 48; i >= 1; i--) {
+    const day = addDays(today, -i);
+    const wd = (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7;
+    const allowance = Math.max(6, 9 - Math.floor((48 - i) / 12) * 0.5);
+    let smoked = Math.max(2, Math.round((10 - (48 - i) * 0.075 + (wd >= 4 && wd <= 5 ? 1.5 : 0) + (rnd() - 0.5) * 2) * 2) / 2);
+    ledger.push({ day, allowance, smoked, xp: smoked <= allowance ? 70 : -20, confirmed: true });
+    xp.push({ day, amount: smoked <= allowance ? 50 : -20, reason: smoked <= allowance ? 'under' : 'over' });
+    if (smoked <= allowance) xp.push({ day, amount: 20, reason: 'clean_day' });
+    const late = Math.floor((48 - i) / 16); // first smoke drifts later over time
+    for (let k = 0; k < Math.ceil(smoked); k++) {
+      let h = pick(); if (k === 0) h = 9 + late; const mnt = Math.floor(rnd() * 60);
+      const at = new Date(`${h < 4 ? addDays(day, 1) : day}T${String(h).padStart(2, '0')}:${String(mnt).padStart(2, '0')}:00+05:30`).toISOString();
+      logs.push({ at, day, qty: k === Math.ceil(smoked) - 1 && smoked % 1 ? 0.5 : 1 });
+    }
+    if (rnd() < 0.45) { const h = [11, 16, 17, 22][Math.floor(rnd() * 4)]; cravings.push({ at: new Date(`${day}T${h}:15:00+05:30`).toISOString(), beaten: rnd() < 0.75 }); xp.push({ day, amount: 10, reason: 'craving' }); }
+    if (i % 9 === 0) xp.push({ day, amount: 15, reason: 'session' });
+  }
+  xp.push({ day: addDays(today, -20), amount: 50, reason: 'quit_set' });
+  logs.sort((a, b) => a.at.localeCompare(b.at));
+  return { today, quit, logs, ledger, xp, cravings };
+}
+
 export function makeDemo(): Api & { reset(): void } {
   let s = demoState();
+  const freshQuit = (): Raw['quit'] => [
+    { id: ME, quit_date: addDays(todayIST(), 75), quit_set_on: addDays(todayIST(), -20), quit_first: addDays(todayIST(), 75) },
+    { id: 'd2', quit_date: addDays(todayIST(), 41), quit_set_on: addDays(todayIST(), -30), quit_first: addDays(todayIST(), 41) },
+    { id: 'd3', quit_date: null, quit_set_on: null, quit_first: null },
+    { id: 'd4', quit_date: addDays(todayIST(), 160), quit_set_on: addDays(todayIST(), -5), quit_first: addDays(todayIST(), 120) },
+  ];
+  let quit = freshQuit();
   const meRow = () => s.members.find((m) => m.id === ME)!;
   return {
     demo: true,
-    reset() { s = demoState(); },
+    reset() { s = demoState(); quit = freshQuit(); },
     async state() { return structuredClone(s); },
     async call<T>(fn: string, args: Record<string, unknown> = {}) {
-      if (fn === 'bo_log') {
+      if (fn === 'bo_insights') {
+        const r = demoRaw(s.today, structuredClone(quit));
+        s.logs_today.forEach((l) => r.logs.push({ at: l.at, day: s.today, qty: l.qty }));
+        return r as T;
+      } else if (fn === 'bo_set_quit_date') {
+        const q = quit.find((x) => x.id === ME)!; const d = String(args.p_date);
+        const change = !q.quit_date ? 'set' : d < q.quit_date ? 'earlier' : 'later';
+        const xp = change === 'set' ? 50 : change === 'earlier' ? 25 : -100;
+        if (!q.quit_date) q.quit_set_on = s.today;
+        q.quit_date = d; s.xp += xp; s.xp_today += xp; meRow().xp += xp;
+        return { change, xp } as T;
+      } else if (fn === 'bo_create_plan2') {
+        const id = Date.now();
+        s.activities.unshift(plan({ id, host_id: ME, title: String(args.p_title), emoji: String(args.p_emoji), hobby_name: String(args.p_hobby),
+          starts_at: String(args.p_starts_at), duration_min: Number(args.p_duration), place: (args.p_place as string) || null,
+          repeat_freq: args.p_repeat_freq as Activity['repeat_freq'], repeat_interval: Number(args.p_repeat_interval), repeat_days: args.p_repeat_days as number[],
+          repeat_until: (args.p_repeat_until as string) ?? null, repeat_count: (args.p_repeat_count as number) ?? null,
+          description: (args.p_description as string) || null, all_day: !!args.p_all_day, attachments: args.p_attachments as Activity['attachments'],
+          people: [{ user_id: ME, status: 'going', share: 0, split_value: null }, ...((args.p_invitees as string[]) ?? []).map((u) => ({ user_id: u, status: 'invited' as const, share: 0, split_value: null }))] }));
+        return id as T;
+      } else if (fn === 'bo_log') {
         const qty = Number(args.p_qty);
         s.logs_today.unshift({ id: Date.now(), at: new Date().toISOString(), qty, source: 'app' });
         meRow().today_smoked += qty;

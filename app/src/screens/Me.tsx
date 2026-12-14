@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av, AvatarPicker } from '../ui';
+import { QuitSheet } from './Stats';
 import { BADGES, XP_REASONS, inr, half, level, LEVELS, timeAgo, dateOnly, setSound } from '../lib';
 import { FN, sb } from '../api';
 
@@ -11,7 +12,8 @@ function b64ToBytes(b64: string) {
 }
 
 export default function Me() {
-  const { s, act, api, toast, startTour } = useApp();
+  const { s, act, api, toast, startTour, an, setTab } = useApp();
+  const [quitEdit, setQuitEdit] = useState(false);
   const [tokens, setTokens] = useState<{ quicklog: string; calendar: string } | null>(null);
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(s.me.name);
@@ -71,6 +73,14 @@ export default function Me() {
           <div className="small muted">{lv.name} · {s.xp.toLocaleString('en-IN')} XP · {me?.streak ?? 0}🔥 streak</div></div>
         <span className="muted">Edit</span>
       </button>
+
+      <section className="card row">
+        <div className="grow"><div style={{ fontWeight: 700 }}>🎯 Quit date</div>
+          <div className="small muted">{an?.quit ? `${dateOnly(an.quit.date)} ${an.quit.date.slice(0, 4)} · ${an.quit.daysLeft} days left` : 'Not set yet'}</div></div>
+        <button className="btn sm" onClick={() => setTab('stats')}>Trends</button>
+        <button className="btn sm fire" onClick={() => setQuitEdit(true)}>{an?.quit ? 'Change' : 'Set'}</button>
+      </section>
+      {quitEdit && <QuitSheet onClose={() => setQuitEdit(false)} />}
 
       <section className="card">
         <h2>Your year</h2>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Ring, Sheet, Icons } from '../ui';
+import { QuitCard } from './Stats';
 import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo } from '../lib';
 
 export default function Today({ onBell }: { onBell: () => void }) {
@@ -101,6 +102,8 @@ export default function Today({ onBell }: { onBell: () => void }) {
         </div>
       </section>
 
+      <QuitCard />
+
       <div className="stats" data-tour="stats">
         <div className="stat"><div className="v">{me?.streak ?? 0}🔥</div><div className="k">day streak</div></div>
         <div className="stat"><div className="v">{s.xp_today >= 0 ? '+' : ''}{s.xp_today}</div><div className="k">XP today</div></div>
@@ -144,7 +147,8 @@ export default function Today({ onBell }: { onBell: () => void }) {
 
       {week.length > 0 && (
         <section className="card">
-          <h3>Last {week.length} days</h3>
+          <div className="row between"><h3 style={{ margin: 0 }}>Last {week.length} days</h3>
+            <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => { setTab('stats'); window.scrollTo({ top: 0 }); }}>All trends ›</button></div>
           <div className="spark" aria-label="Smoked versus allowance, last days">
             {week.map((d) => (
               <i key={d.day} className={num(d.over) > 0 ? 'bad' : 'ok'} style={{ height: `${Math.max(6, (num(d.smoked) / maxW) * 100)}%` }}
