@@ -1,0 +1,3 @@
+-- Late joiners' head start = squad average of performance XP only (bo_perf_xp), excluding one-off
+-- setup rewards (quit_set, quit_earlier, quit_later, new_hobby, badge). Applied via MCP; bo_join updated to use it.
+-- Data fix: Devansh's starting_xp 125 -> 0 (it was the admin's setup-only XP).
