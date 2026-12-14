@@ -215,6 +215,11 @@ export function makeDemo(): Api & { reset(): void } {
     async state() { return structuredClone(s); },
     async call<T>(fn: string, args: Record<string, unknown> = {}) {
       if (fn === 'bo_gcal_status') return { connected: false } as T;
+      if (fn === 'bo_hobby_checks') return [
+        { id: 91, user_id: 'd4', name: 'Bouldering', emoji: '🧗', created_at: iso(60 * 30), disputed: false, spent: 2400, flags: 1, needed: 2, mine: false, flagged_by_me: false },
+        { id: 92, user_id: ME, name: 'Guitar', emoji: '🎸', created_at: iso(60 * 24 * 12), disputed: false, spent: 7000, flags: 0, needed: 2, mine: true, flagged_by_me: false },
+      ] as T;
+      if (fn === 'bo_flag_hobby') return { disputed: false, flags: 2, needed: 2 } as T;
       if (fn === 'bo_vape_checkin') {
         const last = Number(s.habit?.level ?? 100), lvl = Number(args.p_level);
         const used = Math.round((args.p_new ? last + (100 - lvl) : last - lvl) * 2) / 2;

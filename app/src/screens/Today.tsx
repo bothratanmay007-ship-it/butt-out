@@ -61,7 +61,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
           <div className="sub">Day {s.year.day_no} of 365 · {lv.name}</div>
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <button className="iconbtn" aria-label="Refresh" title="Refresh" onClick={() => void hardRefresh()} style={{ fontSize: 20, fontWeight: 700 }}>↻</button>
+          <button className="iconbtn" data-tour="refresh" aria-label="Refresh" title="Refresh" onClick={() => void hardRefresh()} style={{ fontSize: 20, fontWeight: 700 }}>↻</button>
           <button className="iconbtn" aria-label="Notifications" onClick={onBell}>{Icons.bell}{unread > 0 && <span className="dot" />}</button>
         </div>
       </header>

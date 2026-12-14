@@ -40,7 +40,7 @@ export default function Squad() {
       {view === 'board' && (
         <>
         <div className="row between" style={{ margin: '0 4px 8px' }}><span className="small muted">Ranked by squad score: XP from what you actually do.</span>
-          <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => setWhy(true)}>How it works</button></div>
+          <button className="small" data-tour="howpoints" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => setWhy(true)}>How it works</button></div>
         <section className="card tight" data-tour="board">
           <div className="list">
             {board.map((m, i) => {

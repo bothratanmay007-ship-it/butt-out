@@ -103,7 +103,7 @@ export default function Me() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" data-tour="calendar">
         <h2>Calendar</h2>
         <p className="small muted" style={{ marginTop: -4 }}>Plans you say yes to appear in your calendar on their own. Google: sign in once. iPhone: one tap.</p>
         <div className="grid2">

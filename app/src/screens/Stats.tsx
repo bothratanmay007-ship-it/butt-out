@@ -198,13 +198,13 @@ export default function Stats() {
       </header>
 
       {an.insights.length > 0 && (
-        <section className="card">
+        <section className="card" data-tour="insights">
           <h3>What your logs say</h3>
           <ul className="insights">{an.insights.map((t, i) => <li key={i}>{t}</li>)}</ul>
         </section>
       )}
 
-      <section className="card">
+      <section className="card" data-tour="trendchart">
         <div className="row between"><h3 style={{ margin: 0 }}>Quit goal</h3>
           <button className="small" style={{ color: 'var(--fire)', fontWeight: 700 }} onClick={() => setQuitEdit(true)}>{an.quit ? 'Change' : 'Set'}</button></div>
         <div className="stats" style={{ marginTop: 10 }}>

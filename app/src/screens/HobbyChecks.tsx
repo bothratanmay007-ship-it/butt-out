@@ -10,11 +10,11 @@ type H = { id: number; user_id: string; name: string; emoji: string; created_at:
 export default function HobbyChecks() {
   const { api, act, who, s } = useApp();
   const [list, setList] = useState<H[]>([]);
-  const load = useCallback(() => { if (!api.demo) void api.call<H[]>('bo_hobby_checks').then((r) => setList(r ?? [])).catch(() => undefined); }, [api]);
+  const load = useCallback(() => { void api.call<H[]>('bo_hobby_checks').then((r) => setList(r ?? [])).catch(() => undefined); }, [api]);
   useEffect(() => { load(); }, [load, s.feed.length]);
   if (!list.length) return null;
   return (
-    <section className="card tight">
+    <section className="card tight" data-tour="hobbycheck">
       <div style={{ padding: '12px 18px 2px' }}><h3 style={{ margin: 0 }}>New hobbies this month</h3>
         <div className="small muted" style={{ marginTop: 4 }}>Only new things count. If you know a friend already did this, tap “Not new?”. If most of the squad agrees, its spending stops counting.</div></div>
       <div className="list">
