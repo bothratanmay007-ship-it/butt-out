@@ -189,9 +189,9 @@ export function AndroidSetup({ onClose }: { onClose: () => void }) {
   const steps: Step[] = [
     { title: 'Install BO', body: installed ? <p>✅ BO is installed. You’re using the app version now.</p> : <>
       {canInstall
-        ? <button className="btn fire block" onClick={async () => { const e = window.__bip; if (!e) return; await e.prompt(); const r = await e.userChoice; if (r.outcome === 'accepted') setInstalled(true); window.__bip = null; setCanInstall(false); }}>Install BO</button>
+        ? <button className="btn fire block" onClick={async () => { const e = window.__bip; if (!e) return; await e.prompt(); const r = await e.userChoice; if (r.outcome === 'accepted') setInstalled(true); window.__bip = null; setCanInstall(false); }}>Install Butt Out</button>
         : <p>In <b>Chrome</b>, tap the menu <b>⋮</b> (top right) → <b>Install app</b> or <b>Add to Home screen</b> → <b>Install</b>.</p>}
-      <p className="small muted" style={{ marginTop: 10 }}>The icon is called <b>BO</b>.</p>
+      <p className="small muted" style={{ marginTop: 10 }}>The icon is called <b>Butt Out</b>.</p>
     </> },
     { title: 'Find the two quick buttons', body: <p>Long-press the <b>BO</b> icon on your Home screen. Two options pop up: <b>1 glass</b> and <b>½ glass</b>. Tapping one logs it straight away.</p>,
       mock: <div className="mock-list"><div className="on">💧 1 glass</div><div className="on">💧 ½ glass</div><div>App info</div></div> },
@@ -295,23 +295,23 @@ export function InstallSheet({ onClose }: { onClose: () => void }) {
   useEffect(() => { const on = () => setCanInstall(!!window.__bip); window.addEventListener('bo-bip', on); return () => window.removeEventListener('bo-bip', on); }, []);
   const ios = isIOS();
   return (
-    <Sheet title="Put BO on your Home Screen" onClose={onClose}>
+    <Sheet title="Put Butt Out on your Home Screen" onClose={onClose}>
       <p className="small muted" style={{ marginTop: -4 }}>It opens like an app, full screen, and notifications and quick logging only work from there. 20 seconds.</p>
       {inAppBrowser() && <div className="banner small">You’re inside another app’s browser. First open this page in <b>{ios ? 'Safari' : 'Chrome'}</b>: tap <b>···</b> or <b>⋮</b> → <b>Open in {ios ? 'Safari' : 'browser'}</b>.</div>}
       {ios ? (
         <ol className="install-steps">
           <li><span className="ib">⋯</span> Tap the <b>three dots</b> (or the <b>Share</b> button <span className="ib">⬆︎</span>) at the bottom of Safari.</li>
           <li>Tap <b>Share</b> if you see it, then scroll down and tap <b>Add to Home Screen</b> <span className="ib">⊞</span>.</li>
-          <li>Keep the name <b>BO</b> and tap <b>Add</b>.</li>
-          <li>Open <b>BO</b> from your Home Screen from now on.</li>
+          <li>Keep the name <b>Butt Out</b> and tap <b>Add</b>.</li>
+          <li>Open <b>Butt Out</b> from your Home Screen from now on.</li>
         </ol>
       ) : canInstall ? (
-        <button className="btn fire block" style={{ margin: '8px 0 12px' }} onClick={async () => { const e = window.__bip; if (!e) return; await e.prompt(); await e.userChoice; window.__bip = null; onClose(); }}>Install BO</button>
+        <button className="btn fire block" style={{ margin: '8px 0 12px' }} onClick={async () => { const e = window.__bip; if (!e) return; await e.prompt(); await e.userChoice; window.__bip = null; onClose(); }}>Install Butt Out</button>
       ) : (
         <ol className="install-steps">
           <li>In <b>Chrome</b>, tap the menu <span className="ib">⋮</span> at the top right.</li>
           <li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li>
-          <li>Open <b>BO</b> from your Home Screen from now on.</li>
+          <li>Open <b>Butt Out</b> from your Home Screen from now on.</li>
         </ol>
       )}
       <button className="btn block" onClick={onClose}>{ios ? 'Done' : 'Later'}</button>
