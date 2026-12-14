@@ -263,6 +263,7 @@ function Landing() {
           {busy ? 'Opening Google…' : 'Continue with Google'}
         </button>
         <a className="btn ghost block" style={{ marginTop: 10 }} href={`${import.meta.env.BASE_URL}?demo`}>Look around first (demo)</a>
+        <p className="small" style={{ marginTop: 18 }}><a href={`${import.meta.env.BASE_URL}privacy.html`} style={{ color: 'var(--ink2)' }}>Privacy policy</a></p>
       </div>
     </div>
   );
