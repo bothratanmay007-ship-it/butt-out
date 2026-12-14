@@ -271,3 +271,9 @@ a.btn.fire { color: #fff; }
 .copyrow { display: flex; gap: 10px; align-items: flex-end; margin: 8px 0; }
 .copyrow .code { margin-top: 4px; max-height: 3.2em; overflow: hidden; }
 .copyrow .code { white-space: pre-wrap; }
+
+.gc-hero { text-align: center; margin: 4px 0 14px; }
+.gc-hero-ic { font-size: 44px; }
+.gc-hero p { font-size: 15px; line-height: 1.45; margin: 6px 0 0; }
+.google-btn { gap: 10px; }
+.google-btn svg { background: #fff; border-radius: 50%; padding: 3px; width: 26px; height: 26px; }

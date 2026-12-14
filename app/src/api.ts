@@ -32,12 +32,21 @@ export const live: Api = {
   async call<T>(fn: string, args: Record<string, unknown> = {}) {
     const { data, error } = await sb.rpc(fn, args);
     if (error) throw new Error(friendly(error.message));
-    if (['bo_create_activity', 'bo_respond', 'bo_settle'].includes(fn)) {
+    if (['bo_create_activity', 'bo_create_plan', 'bo_create_plan2', 'bo_respond', 'bo_settle'].includes(fn)) {
       void fetch(`${FN}/push-send`, { method: 'POST' }).catch(() => undefined);
     }
+    if (['bo_create_activity', 'bo_create_plan', 'bo_create_plan2', 'bo_respond', 'bo_cancel_activity', 'bo_skip_session', 'bo_plan_extras', 'bo_leave_squad'].includes(fn)) gcalSync();
     return data as T;
   },
 };
+
+// Push plan changes to everyone's Google Calendar (safe to call often).
+export function gcalSync() { void fetch(`${FN}/gcal/sync`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => undefined); }
+export async function gcalDisconnect() {
+  const { data } = await sb.auth.getSession();
+  const r = await fetch(`${FN}/gcal/disconnect`, { method: 'POST', headers: { authorization: `Bearer ${data.session?.access_token ?? ''}` } });
+  if (!r.ok) throw new Error('Couldn’t disconnect. Try again.');
+}
 
 export async function uploadPlanFile(file: File): Promise<{ name: string; url: string; kind: 'file'; mime: string }> {
   if (file.size > 10 * 1024 * 1024) throw new Error('Files up to 10 MB.');
@@ -196,6 +205,8 @@ export function makeDemo(): Api & { reset(): void } {
     reset() { s = demoState(); quit = freshQuit(); },
     async state() { return structuredClone(s); },
     async call<T>(fn: string, args: Record<string, unknown> = {}) {
+      if (fn === 'bo_gcal_status') return { connected: false } as T;
+      if (fn === 'bo_gcal_start') throw new Error('Demo: this would open Google sign-in.');
       if (fn === 'bo_insights') {
         const r = demoRaw(s.today, structuredClone(quit));
         s.logs_today.forEach((l) => r.logs.push({ at: l.at, day: s.today, qty: l.qty }));

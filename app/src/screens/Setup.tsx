@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../ctx';
 import { Sheet } from '../ui';
-import { FN } from '../api';
+import { FN, gcalDisconnect, gcalSync } from '../api';
+import { timeAgo } from '../lib';
 
 // Prompt for iOS 27's "Describe a Shortcut" (Apple Intelligence builds it).
 export const shortcutPrompt = (l1: string, l2: string) => `Create a shortcut named "Water" with a blue water drop icon.
@@ -204,33 +205,83 @@ export function AndroidSetup({ onClose }: { onClose: () => void }) {
   return <Sheet title="Android quick log" onClose={onClose}><Stepper steps={steps} onDone={onClose} /></Sheet>;
 }
 
-export function CalendarSetup({ onClose }: { onClose: () => void }) {
+export function CalendarSetup({ onClose, start = 'pick' }: { onClose: () => void; start?: 'pick' | 'apple' | 'google' }) {
   const t = useTokens();
   const https = `${FN}/cal-feed?t=${t?.calendar ?? '…'}`;
   const webcal = https.replace(/^https:/, 'webcal:');
-  const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
-  const [which, setWhich] = useState<'pick' | 'apple' | 'google'>('pick');
+  const [which, setWhich] = useState<'pick' | 'apple' | 'google'>(start);
   const apple: Step[] = [
     { title: 'Subscribe', body: <><p>Tap below, then <b>Subscribe</b> → <b>Add</b>. A calendar called <b>Plans</b> appears.</p><a className="btn fire block" href={webcal}>Add to Apple Calendar</a></> },
     { title: 'Make it update quickly', body: <p>Settings → <b>Calendar</b> → <b>Accounts</b> → <b>Subscribed Calendars</b> → <b>Plans</b> → set <b>Auto-refresh</b> to every 15 minutes. Plans you accept then show up within minutes.</p> },
   ];
-  const goog: Step[] = [
-    { title: 'Add it to Google Calendar', body: <><p>Tap below. Google Calendar opens and asks “Add calendar?” Tap <b>Add</b>.</p><a className="btn fire block" href={google} target="_blank" rel="noreferrer">Add to Google Calendar</a>
-      <p className="small muted" style={{ marginTop: 10 }}>If it doesn’t work on your phone, open it on a computer: calendar.google.com → Other calendars <b>+</b> → From URL → paste this:</p><CopyRow label="Calendar link" value={https} /></> },
-    { title: 'Show it on your phone', body: <p>In the Google Calendar app: menu → <b>Settings</b> → <b>Plans</b> → turn on <b>Sync</b>.</p> },
-    { title: 'Know the delay', body: <p>Google checks linked calendars every few hours, sometimes up to a day. For a plan you need right now, use <b>Add to calendar</b> on the plan itself.</p> },
-  ];
   return (
-    <Sheet title="Calendar" onClose={onClose}>
+    <Sheet title={which === 'google' ? 'Google Calendar' : which === 'apple' ? 'Apple Calendar' : 'Calendar'} onClose={onClose}>
       {which === 'pick' && (
         <>
           <p className="small muted">Plans you say yes to land in your calendar on their own, under a calendar called <b>Plans</b>. Set it up once.</p>
           <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setWhich('apple')}><div className="grow"><b>Apple Calendar</b><div className="small muted">iPhone, iPad, Mac. Updates in minutes.</div></div><span className="muted">›</span></button>
-          <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setWhich('google')}><div className="grow"><b>Google Calendar</b><div className="small muted">Android or Google users. Slower to update.</div></div><span className="muted">›</span></button>
+          <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setWhich('google')}><div className="grow"><b>Google Calendar</b><div className="small muted">Sign in with Google once. Plans appear in seconds.</div></div><span className="muted">›</span></button>
         </>
       )}
       {which === 'apple' && <Stepper steps={apple} onDone={onClose} />}
-      {which === 'google' && <Stepper steps={goog} onDone={onClose} />}
+      {which === 'google' && <GoogleConnect calLink={https} />}
     </Sheet>
+  );
+}
+
+type GStatus = { connected: boolean; email?: string; last_sync?: string | null; last_error?: string | null };
+
+// Google: sign in once on Google's page, come back connected. BO writes into a "BO Plans" calendar it creates.
+export function GoogleConnect({ calLink }: { calLink: string }) {
+  const { api, toast } = useApp();
+  const [st, setSt] = useState<GStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [fallback, setFallback] = useState(false);
+  const load = () => api.call<GStatus>('bo_gcal_status').then(setSt).catch(() => setSt({ connected: false }));
+  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function connect() {
+    setBusy(true);
+    try {
+      const nonce = await api.call<string>('bo_gcal_start');
+      location.href = `${FN}/gcal/start?s=${nonce}`;
+    } catch (e) { toast((e as Error).message); setBusy(false); }
+  }
+
+  if (!st) return <div className="muted small">Checking…</div>;
+  if (st.connected) return (
+    <>
+      <div className="banner">
+        <div className="row"><span style={{ fontSize: 26 }}>✅</span><div className="grow"><b>Connected</b><div className="small muted">{st.email || 'Google account'}</div></div></div>
+        <div className="small" style={{ marginTop: 8 }}>Plans you say yes to go into a calendar called <b>BO Plans</b>. Changes and cancellations update on their own.</div>
+        <div className="small muted" style={{ marginTop: 6 }}>{st.last_error === 'reconnect' ? '⚠️ Google access was removed. Connect again below.' : st.last_error ? `⚠️ Last sync had a problem; it will retry.` : st.last_sync ? `Last synced ${timeAgo(st.last_sync)} ago` : 'First sync running…'}</div>
+      </div>
+      {st.last_error === 'reconnect'
+        ? <button className="btn fire block" disabled={busy} onClick={connect}>Connect again</button>
+        : <button className="btn block" onClick={() => { gcalSync(); toast('Syncing…'); setTimeout(load, 4000); }}>Sync now</button>}
+      <button className="btn ghost block" style={{ marginTop: 8 }} onClick={async () => {
+        if (!confirm('Disconnect Google Calendar? The “BO Plans” calendar will be removed from your Google account.')) return;
+        try { await gcalDisconnect(); toast('Disconnected'); void load(); } catch (e) { toast((e as Error).message); }
+      }}>Disconnect</button>
+    </>
+  );
+  return (
+    <>
+      <div className="gc-hero">
+        <div className="gc-hero-ic">📅</div>
+        <p>Tap below, choose your Google account and tap <b>Allow</b>. You’ll come straight back here, connected.</p>
+      </div>
+      <button className="btn fire block google-btn" disabled={busy} onClick={connect}>
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        {busy ? 'Opening Google…' : 'Sign in with Google'}
+      </button>
+      <ul className="small muted" style={{ paddingLeft: 18, margin: '12px 0', lineHeight: 1.55 }}>
+        <li>BO can only touch the one calendar it creates, <b>BO Plans</b>. It can’t see your other calendars.</li>
+        <li>If Google shows “Google hasn’t verified this app”, tap <b>Advanced</b> → <b>Go to BO</b>. That’s normal for a private app.</li>
+        <li>Disconnect any time here.</li>
+      </ul>
+      <button className="small" style={{ color: 'var(--ink2)', textDecoration: 'underline' }} onClick={() => setFallback((v) => !v)}>Can’t sign in? Use a calendar link instead</button>
+      {fallback && <div style={{ marginTop: 10 }}><p className="small muted">On a computer: calendar.google.com → Other calendars <b>+</b> → From URL → paste. Google refreshes these slowly (hours).</p><CopyRow label="Calendar link" value={calLink} /></div>}
+    </>
   );
 }

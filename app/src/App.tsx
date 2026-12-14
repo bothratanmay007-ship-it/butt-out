@@ -104,6 +104,17 @@ export default function App() {
     if (!DEMO_URL && data?.member && !(data as State).me.tutorial_done) void live.call('bo_tutorial_done', { p_done: true }).then(load);
   }, [data, load]);
 
+  // Back from Google Calendar sign-in
+  useEffect(() => {
+    if (!data?.member || DEMO_URL || !params.get('gcal')) return;
+    const ok = params.get('gcal') === 'ok';
+    toast(ok ? '✅ Google Calendar connected. Your plans are in “BO Plans”.' : (params.get('msg') ?? 'Couldn’t connect Google Calendar.'));
+    if (ok) play('win');
+    setTab('me');
+    params.delete('gcal'); params.delete('msg');
+    history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
+  }, [data, toast]);
+
   // first login → tour; android shortcut → log
   useEffect(() => {
     if (!data?.member || DEMO_URL) return;

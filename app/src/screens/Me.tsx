@@ -104,10 +104,10 @@ export default function Me() {
 
       <section className="card">
         <h2>Calendar</h2>
-        <p className="small muted" style={{ marginTop: -4 }}>Plans you say yes to appear in your calendar on their own, under a calendar called “Plans”.</p>
+        <p className="small muted" style={{ marginTop: -4 }}>Plans you say yes to appear in your calendar on their own. Google: sign in once. iPhone: one tap.</p>
         <div className="grid2">
-          <button className="btn" onClick={() => setGuide('cal')}>Set up calendar</button>
-          <a className="btn" href={calWebcal}>Quick add (iPhone)</a>
+          <button className="btn" onClick={() => setGuide('cal')}>Google Calendar</button>
+          <a className="btn" href={calWebcal}>Apple Calendar</a>
         </div>
       </section>
 
@@ -191,7 +191,7 @@ export default function Me() {
 
       {guide === 'ios' && <IosSetup onClose={() => setGuide(null)} />}
       {guide === 'android' && <AndroidSetup onClose={() => setGuide(null)} />}
-      {guide === 'cal' && <CalendarSetup onClose={() => setGuide(null)} />}
+      {guide === 'cal' && <CalendarSetup start="google" onClose={() => setGuide(null)} />}
     </>
   );
 }
