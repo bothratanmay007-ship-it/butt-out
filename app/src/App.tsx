@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import confetti from 'canvas-confetti';
 import type { Session } from '@supabase/supabase-js';
 import { AppCtx, type Tab, type PlansSeg, type Game } from './ctx';
-import { live, makeDemo, sb, getSession, type Api } from './api';
+import { live, makeDemo, sb, getSession, FN, type Api } from './api';
 import { BADGES, level, half, inr, play, setSound, timeAgo, type State, type Gate } from './lib';
 import { AppIcon, Phoenix, Icons, Sheet, Count, AvatarPicker, randomAvatar } from './ui';
 import Today from './screens/Today';
@@ -203,7 +203,7 @@ export default function App() {
               <button key={n.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => {
                 setBell(false);
                 if (n.kind === 'renewal' || n.kind === 'settle') setPlansSeg('hobbies'); else setPlansSeg('plans');
-                setTab(n.kind === 'duel' ? 'play' : ['invite', 'accept', 'settle', 'cancel', 'renewal'].includes(n.kind) ? 'plans' : 'today');
+                setTab(n.kind === 'duel' || n.kind === 'join_request' ? (n.kind === 'duel' ? 'play' : 'squad') : ['invite', 'accept', 'settle', 'cancel', 'renewal'].includes(n.kind) ? 'plans' : 'today');
               }}>
                 <div className="grow"><div className={n.read ? '' : 't'}>{n.text}</div><div className="s">{timeAgo(n.at)}</div></div>
                 {!n.read && <span className="pill fire">new</span>}
@@ -266,7 +266,8 @@ function Landing() {
   const joining = !!store.get('bo_join');
   async function google() {
     setBusy(true);
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + import.meta.env.BASE_URL } });
+    const j = store.get('bo_join');
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + import.meta.env.BASE_URL + (j ? `?join=${encodeURIComponent(j)}` : '') } });
     if (error) { setBusy(false); alertLike(error.message); }
   }
   return (
@@ -299,7 +300,8 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
   const [error, setError] = useState<string | null>(null);
   const p = Number(price) || 0;
   const pool = base * p * 365;
-  const blocked = gate.has_members && !code;
+  const [approved, setApproved] = useState(false);
+  const blocked = gate.has_members && !code && !approved;
 
   async function join() {
     setBusy(true); setError(null);
@@ -310,13 +312,7 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
     } catch (e) { setError((e as Error).message); setBusy(false); }
   }
 
-  if (blocked) return (
-    <div className="landing"><div style={{ maxWidth: 380 }}>
-      <AppIcon size={88} /><h1 style={{ fontSize: 30 }}>Ask for an invite</h1>
-      <p>This squad is invite-only. Ask a friend for their invite link (Squad → Invite), open it, and sign in again.</p>
-      <button className="btn" onClick={() => sb.auth.signOut().then(() => location.reload())}>Sign out</button>
-    </div></div>
-  );
+  if (blocked) return <AskToJoin onApproved={() => setApproved(true)} />;
 
   return (
     <div className="app" style={{ paddingBottom: 40 }}>
@@ -348,5 +344,52 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
       {error && <div className="banner" style={{ color: 'var(--bad)' }}>{error}</div>}
       <button className="btn fire block" disabled={busy || !name.trim() || !(p > 0)} onClick={join}>{busy ? 'Setting up…' : 'Start'}</button>
     </div>
+  );
+}
+
+// No invite code (or it got lost on the way): ask the admin, or paste a link.
+function AskToJoin({ onApproved }: { onApproved: () => void }) {
+  const [st, setSt] = useState<{ status: string; name?: string } | null>(null);
+  const [name, setName] = useState('');
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const check = useCallback(async () => {
+    try { const r = await live.call<{ status: string; name?: string }>('bo_join_status'); setSt(r); if (r.status === 'approved') onApproved(); } catch { setSt({ status: 'none' }); }
+  }, [onApproved]);
+  useEffect(() => { void check(); }, [check]);
+  useEffect(() => { if (st?.status !== 'pending') return; const t = setInterval(check, 8000); return () => clearInterval(t); }, [st, check]);
+  function useLink() {
+    const m = /[?&]join=([^&\s]+)/.exec(link.trim()) ?? /^([A-Za-z0-9_-]{4,})$/.exec(link.trim());
+    if (!m) { setErr('That doesn’t look like an invite link.'); return; }
+    store.set('bo_join', decodeURIComponent(m[1])); location.href = import.meta.env.BASE_URL;
+  }
+  return (
+    <div className="landing"><div style={{ maxWidth: 380, width: '100%', textAlign: 'left' }}>
+      <div style={{ display: 'grid', placeItems: 'center' }}><AppIcon size={80} /></div>
+      {st?.status === 'pending' ? (
+        <>
+          <h1 style={{ fontSize: 28, textAlign: 'center' }}>Request sent</h1>
+          <p style={{ textAlign: 'center' }}>The squad admin got a notification. This page moves on by itself as soon as they approve.</p>
+          <div className="banner small" style={{ textAlign: 'center' }}>⏳ Waiting for approval…</div>
+        </>
+      ) : (
+        <>
+          <h1 style={{ fontSize: 28, textAlign: 'center' }}>Join the squad</h1>
+          {st?.status === 'declined' && <div className="banner small">Your last request was declined. You can ask again.</div>}
+          <label className="field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="So they know it’s you" maxLength={40} /></label>
+          <button className="btn fire block" disabled={busy || !name.trim()} onClick={async () => {
+            setBusy(true); setErr(null);
+            try { const r = await live.call<string>('bo_request_join', { p_name: name.trim() }); void fetch(`${FN}/push-send`, { method: 'POST' }).catch(() => undefined); if (r === 'approved') onApproved(); else setSt({ status: 'pending' }); }
+            catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+          }}>{busy ? 'Sending…' : 'Ask to join'}</button>
+          <div className="small muted" style={{ margin: '18px 0 6px' }}>Have an invite link? Paste it here.</div>
+          <div className="row" style={{ gap: 8 }}><input className="grow" style={{ height: 44, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--card)', padding: '0 12px' }} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…?join=…" />
+            <button className="btn" onClick={useLink}>Use</button></div>
+        </>
+      )}
+      {err && <div className="banner small" style={{ color: 'var(--bad)', marginTop: 10 }}>{err}</div>}
+      <button className="btn ghost block" style={{ marginTop: 18 }} onClick={() => sb.auth.signOut().then(() => location.reload())}>Use a different Google account</button>
+    </div></div>
   );
 }
