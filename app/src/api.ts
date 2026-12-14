@@ -132,6 +132,7 @@ function demoState(): State {
     duels: [{ id: 1, challenger: 'd2', opponent: 'd3', stake: 100, days: 3, start_day: today, end_day: addDays(today, 2), status: 'active', winner: null, c_ratio: null, o_ratio: null }],
     quest: { week_start: today, title: 'Squad clean days: everyone within allowance 5 days this week', kind: 'clean_days', target: 20, progress: 13 },
     cravings_today: 1, games_today: 1,
+    unconfirmed: new URLSearchParams(location.search).has('unconfirmed') ? [{ day: addDays(today, -1), allowance: 8.5 }] : [],
     daily: { kind: 'session', title: 'Tick off a routine session today', progress: 0, goal: 1, ready: false, claimed: false },
     notifications: [{ id: 1, at: iso(300), kind: 'invite', text: 'Rohan invited you to Sunday trek', data: {}, read: false }],
   };
@@ -172,6 +173,13 @@ export function makeDemo(): Api & { reset(): void } {
       } else if (fn === 'bo_claim_daily') {
         if (s.daily.ready && !s.daily.claimed) { s.daily.claimed = true; s.xp += 25; s.xp_today += 25; meRow().xp += 25; return 25 as T; }
         throw new Error('not done yet');
+      } else if (fn === 'bo_confirm_day') {
+        s.unconfirmed = (s.unconfirmed ?? []).filter((u) => u.day !== args.p_day);
+        return 190 as T;
+      } else if (fn === 'bo_log_at') {
+        const qty = Number(args.p_qty);
+        s.logs_today.push({ id: Date.now(), at: String(args.p_at), qty, source: 'app' });
+        s.logs_today.sort((a, b) => b.at.localeCompare(a.at)); meRow().today_smoked += qty;
       } else if (fn === 'bo_add_expense') {
         const amt = Number(args.p_amount);
         s.year_spend += amt; s.calc.spend_cut += amt / 365 / s.year.price;

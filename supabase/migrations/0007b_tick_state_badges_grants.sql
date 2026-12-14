@@ -1,0 +1,7 @@
+-- Applied 14 Dec 2026 (see the Supabase migration history for the full text, name 0007b_tick_state_badges_grants).
+-- Changes vs 0006b:
+--  * bo_tick(): one-off plans no longer award +40 XP at finalize; XP comes only from bo_session_done (Done tick).
+--  * bo_activity_json(): yesterday_session is set for one-off plans too.
+--  * bo_check_badges(): First Clean Day / Zero Day need a confirmed day; Squad Goals = 3 Done ticks on plans with 2+ people going.
+--  * bo_state() renamed to bo_state_base(); new bo_state() = bo_state_base() || {unconfirmed: [{day, allowance}] for the last 7 days}.
+--  * Grants re-issued, adding bo_confirm_day, bo_log_at, bo_leave_squad, bo_remove_member.

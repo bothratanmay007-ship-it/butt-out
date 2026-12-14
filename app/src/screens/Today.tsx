@@ -5,10 +5,25 @@ import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo } from '../l
 
 export default function Today({ onBell }: { onBell: () => void }) {
   const { s, act, toast, openCraving, setTab, setPlansSeg } = useApp();
-  const sessions = s.activities.filter((a) => a.repeat_freq !== 'none' && a.today_session && !a.my_skips.includes(s.today)
+  const sessions = s.activities.filter((a) => a.today_session && !a.my_skips.includes(s.today)
     && a.people.some((p) => p.user_id === s.me.id && p.status === 'going'));
   const [why, setWhy] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
+  const [earlier, setEarlier] = useState(false);
+  const [eQty, setEQty] = useState(1);
+  const [eTime, setETime] = useState(() => new Date(Date.now() - 3600e3).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }));
+  const [fix, setFix] = useState<{ day: string; allowance: number } | null>(null);
+  const [fixN, setFixN] = useState(0);
+  const yesterday = new Date(new Date(s.today + 'T00:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);
+  const unconfirmed = s.unconfirmed ?? [];
+  async function logEarlier() {
+    // The day runs 4am→4am: times before 4am belong to the night after today's date.
+    const [h] = eTime.split(':').map(Number);
+    const date = h < 4 ? new Date(new Date(s.today + 'T00:00:00Z').getTime() + 864e5).toISOString().slice(0, 10) : s.today;
+    const at = new Date(`${date}T${eTime}:00+05:30`).toISOString();
+    const ok = await act('bo_log_at', { p_qty: eQty, p_at: at }, `Logged ${half(eQty)} at ${clock(at)}`);
+    if (ok !== undefined) { play('tap'); setEarlier(false); }
+  }
   const allowance = num(s.calc.allowance);
   const smoked = s.logs_today.reduce((a, l) => a + num(l.qty), 0);
   const left = allowance - smoked;
@@ -43,6 +58,16 @@ export default function Today({ onBell }: { onBell: () => void }) {
         <button className="iconbtn" aria-label="Notifications" onClick={onBell}>{Icons.bell}{unread > 0 && <span className="dot" />}</button>
       </header>
 
+      {unconfirmed.map((u) => (
+        <div className="banner" key={u.day}>
+          <b>{u.day === yesterday ? 'Nothing logged yesterday' : `Nothing logged on ${dateOnly(u.day)}`}</b>
+          <div className="small muted" style={{ margin: '4px 0 10px' }}>Was it really a zero day? XP for that day waits until you confirm.</div>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button className="btn sm fire" onClick={async () => { const xp = await act<number>('bo_confirm_day', { p_day: u.day, p_smoked: 0 }); if (xp !== undefined) { play('win'); toast(`Zero day confirmed · +${xp} XP`); } }}>Yes, zero</button>
+            {u.day === yesterday && <button className="btn sm" onClick={() => { setFix(u); setFixN(Math.max(1, Math.round(Number(u.allowance)))); }}>No, I had some</button>}
+          </div>
+        </div>
+      ))}
       {renewals.map((r) => (
         <div className="banner" key={r.id} data-tour="renewal">
           <div className="row between"><b>{r.title} renews {dateOnly(r.period_end)}</b><span className="pill fire">{inr(r.amount)}</span></div>
@@ -70,7 +95,10 @@ export default function Today({ onBell }: { onBell: () => void }) {
           <button className="btn fire" onClick={() => log(1)} aria-label="Log one">+1</button>
           <button className="btn" onClick={() => log(0.5)} aria-label="Log half" data-tour="loghalf">+½</button>
         </div>
-        <button className="btn ghost block sm" onClick={() => setWhy(true)} data-tour="why">Why {half(allowance)} today?</button>
+        <div className="grid2">
+          <button className="btn ghost sm" onClick={() => setWhy(true)} data-tour="why">Why {half(allowance)} today?</button>
+          <button className="btn ghost sm" onClick={() => setEarlier(true)} data-tour="earlier">Log one from earlier</button>
+        </div>
       </section>
 
       <div className="stats" data-tour="stats">
@@ -145,6 +173,26 @@ export default function Today({ onBell }: { onBell: () => void }) {
           ))}
         </div>
       </section>
+
+      {earlier && (
+        <Sheet title="Log one from earlier" onClose={() => setEarlier(false)}>
+          <div className="field"><span>How much</span><div className="chips">
+            <button className={'chip' + (eQty === 1 ? ' on' : '')} onClick={() => setEQty(1)}>1</button>
+            <button className={'chip' + (eQty === 0.5 ? ' on' : '')} onClick={() => setEQty(0.5)}>½</button></div></div>
+          <label className="field"><span>At what time (today, which runs 4am to 4am)</span><input type="time" value={eTime} onChange={(e) => setETime(e.target.value)} /></label>
+          <button className="btn fire block" onClick={logEarlier}>Log {half(eQty)} at {eTime}</button>
+        </Sheet>
+      )}
+
+      {fix && (
+        <Sheet title="What did you have yesterday?" onClose={() => setFix(null)}>
+          <p className="small muted" style={{ marginTop: -6 }}>Yesterday’s allowance was {half(fix.allowance)}. Being honest keeps the numbers right for everyone.</p>
+          <div className="stepper" style={{ justifyContent: 'center', margin: '14px 0 20px' }}>
+            <button onClick={() => setFixN((n) => Math.max(0.5, n - 0.5))} aria-label="Less">−</button><b>{half(fixN)}</b>
+            <button onClick={() => setFixN((n) => Math.min(100, n + 0.5))} aria-label="More">+</button></div>
+          <button className="btn fire block" onClick={async () => { const xp = await act<number>('bo_confirm_day', { p_day: fix.day, p_smoked: fixN }); if (xp !== undefined) { setFix(null); toast(`Yesterday saved · ${num(xp) >= 0 ? '+' : ''}${xp} XP`); } }}>Save {half(fixN)} for yesterday</button>
+        </Sheet>
+      )}
 
       {why && (
         <Sheet title={`Why ${half(allowance)} today`} onClose={() => setWhy(false)}>

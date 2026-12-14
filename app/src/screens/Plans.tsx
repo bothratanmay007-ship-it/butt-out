@@ -40,8 +40,8 @@ export default function Plans() {
   const going = (a: Activity) => mine(a)?.status === 'going';
 
   const routines = s.activities.filter((a) => a.repeat_freq !== 'none');
-  const todays = routines.filter((a) => going(a) && a.today_session && !a.my_skips.includes(s.today));
-  const missedYesterday = routines.filter((a) => going(a) && a.yesterday_session && !a.my_done.includes(addDays(s.today, -1)));
+  const todays = s.activities.filter((a) => going(a) && a.today_session && !a.my_skips.includes(s.today));
+  const missedYesterday = s.activities.filter((a) => going(a) && a.yesterday_session && !a.my_done.includes(addDays(s.today, -1)));
   const invites = s.activities.filter((a) => !a.finalized && mine(a)?.status === 'invited');
   const oneOffs = s.activities.filter((a) => a.repeat_freq === 'none' && !a.finalized && mine(a)?.status !== 'invited');
   const past = s.activities.filter((a) => a.repeat_freq === 'none' && a.finalized).reverse();
@@ -114,6 +114,10 @@ export default function Plans() {
           })}
         </div>
         {num(a.total_cost) > 0 && a.repeat_freq === 'none' && <div className="small muted" style={{ marginBottom: 10 }}>{goingN} going · split {a.split_mode === 'equal' ? 'equally' : `by ${a.split_mode}`} · {who(a.paid_by)?.name} pays; shares count as each person’s hobby spend on the day</div>}
+        {m?.status === 'going' && (a.today_session || a.yesterday_session) && (
+          a.my_done.length > 0 ? <div className="pill good" style={{ marginBottom: 10 }}>Done ✓ · +40 XP</div>
+            : <button className="btn fire block" style={{ marginBottom: 10 }} onClick={() => done(a, a.today_session ? s.today : addDays(s.today, -1))}>We did it · +40 XP</button>
+        )}
         {!a.finalized && (
           <div className="row" style={{ flexWrap: 'wrap' }}>
             {m?.status === 'invited' && <>
@@ -143,7 +147,7 @@ export default function Plans() {
         <>
           {(todays.length > 0 || missedYesterday.length > 0) && (
             <section className="card tight" data-tour="sessions">
-              <div style={{ padding: '12px 18px 2px' }}><h3 style={{ margin: 0 }}>Today’s sessions · +15 XP each</h3></div>
+              <div style={{ padding: '12px 18px 2px' }}><h3 style={{ margin: 0 }}>Today · tick Done when it happens</h3></div>
               <div className="list">
                 {todays.map((a) => {
                   const isDone = a.done_today.includes(me);
@@ -151,7 +155,7 @@ export default function Plans() {
                   return (
                     <div key={a.id}>
                       <span style={{ fontSize: 24 }}>{a.emoji}</span>
-                      <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)}{a.streak ? ` · ${a.streak}🔥 streak` : ''}{others ? ` · done: ${others}` : ''}</div></div>
+                      <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)} · {a.repeat_freq === 'none' ? '+40 XP' : '+15 XP'}{a.streak ? ` · ${a.streak}🔥 streak` : ''}{others ? ` · done: ${others}` : ''}</div></div>
                       {isDone ? <button className="btn sm good-btn" onClick={() => act('bo_undo_session', { p_aid: a.id, p_day: s.today }, 'Unticked')}>Done ✓</button>
                         : <button className="btn sm fire" onClick={() => done(a, s.today)}>Done</button>}
                     </div>

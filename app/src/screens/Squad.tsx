@@ -5,7 +5,8 @@ import { BADGES, half, level, timeAgo, type Member } from '../lib';
 import { DuelForm } from './Play';
 
 export default function Squad() {
-  const { s, who, toast } = useApp();
+  const { s, who, toast, act } = useApp();
+  const [removing, setRemoving] = useState(false);
   const [view, setView] = useState<'board' | 'feed'>('board');
   const [pick, setPick] = useState<Member | null>(null);
   const board = [...s.members].sort((a, b) => b.xp - a.xp);
@@ -70,13 +71,21 @@ export default function Squad() {
       <p className="small muted" style={{ margin: '0 4px' }}>Tap a friend to see their badges or challenge them to a duel.</p>
 
       {pick && (
-        <Sheet title={`${pick.avatar} ${pick.name}`} onClose={() => setPick(null)}>
+        <Sheet title={`${pick.avatar} ${pick.name}`} onClose={() => { setPick(null); setRemoving(false); }}>
           <div className="grid2" style={{ marginBottom: 14 }}>
             <div className="stat"><div className="v">{pick.xp.toLocaleString('en-IN')}</div><div className="k">XP · {level(pick.xp).name}</div></div>
             <div className="stat"><div className="v">{pick.cut_pct == null ? '–' : `${pick.cut_pct}%`}</div><div className="k">cut from {half(pick.baseline)}/day</div></div>
           </div>
           {pick.badges.length > 0 && <div className="chips" style={{ marginBottom: 14 }}>{pick.badges.map((b) => <span key={b} className="pill">{BADGES[b]?.icon} {BADGES[b]?.label ?? b}</span>)}</div>}
           <DuelForm opponent={pick} onDone={() => setPick(null)} />
+          {s.me.is_admin && (removing ? (
+            <div className="banner" style={{ marginTop: 12 }}>
+              <b>Remove {pick.name}?</b>
+              <div className="small muted" style={{ margin: '4px 0 10px' }}>Deletes their logs, XP, plans they host and balances. They’d need a new invite to come back.</div>
+              <div className="row"><button className="btn sm" onClick={() => setRemoving(false)}>Keep</button>
+                <button className="btn sm danger" onClick={async () => { const ok = await act('bo_remove_member', { p_uid: pick.id }, `${pick.name} removed`); if (ok !== undefined) { setRemoving(false); setPick(null); } }}>Remove</button></div>
+            </div>
+          ) : <button className="btn ghost block" style={{ marginTop: 8, color: 'var(--bad)' }} onClick={() => setRemoving(true)}>Remove from squad</button>)}
         </Sheet>
       )}
     </>

@@ -6,7 +6,7 @@ export type Member = {
 };
 export type Ledger = {
   day: string; year_id: number; baseline: number; spend_cut: number; payback: number; bonus: number; carry_in: number;
-  raw: number; allowance: number; carry: number; smoked: number; over: number; under: number; xp: number;
+  raw: number; allowance: number; carry: number; smoked: number; over: number; under: number; xp: number; confirmed?: boolean;
 };
 export type Person = { user_id: string; status: 'invited' | 'going' | 'declined'; share: number; split_value: number | null };
 export type Activity = {
@@ -49,6 +49,7 @@ export type State = {
   duels: Duel[];
   quest: { week_start: string; title: string; kind: string; target: number; progress: number } | null;
   cravings_today: number; games_today: number; daily: Daily; notifications: Notif[];
+  unconfirmed?: { day: string; allowance: number }[];
 };
 export type Gate = { member: false; today: string; has_members: boolean };
 

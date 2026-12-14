@@ -5,8 +5,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type" };
 
+// The app's day runs 4am to 4am IST.
 function istDay(): string {
-  return new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  return new Date(Date.now() + 5.5 * 3600e3 - 4 * 3600e3).toISOString().slice(0, 10);
 }
 function reply(status: number, text: string, extra: Record<string, unknown> = {}) {
   return new Response(JSON.stringify({ ok: status === 200, text, ...extra }), {

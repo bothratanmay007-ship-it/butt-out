@@ -116,7 +116,7 @@ export default function App() {
     const lc = st.last_close;
     const seenClose = store.get('bo_seen_close');
     if (lc && seenClose !== lc.day) {
-      if (seenClose) q.push({ kind: 'close', data: { ...lc } });
+      if (seenClose && lc.confirmed !== false) q.push({ kind: 'close', data: { ...lc } });
       store.set('bo_seen_close', lc.day);
     }
     const lv = level(st.xp).index, seenLv = store.get('bo_level');

@@ -18,6 +18,8 @@ export default function Me() {
   const [avatar, setAvatar] = useState(s.me.avatar);
   const [price, setPrice] = useState(String(s.year.price));
   const [guide, setGuide] = useState<null | 'ios' | 'android' | 'cal'>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveText, setLeaveText] = useState('');
   const [pushState, setPushState] = useState<string>(() => ('Notification' in window ? Notification.permission : 'unsupported'));
   const lv = level(s.xp);
   const [theme, setThemeState] = useState<string>(() => { try { return localStorage.getItem('bo_theme') || 'dark'; } catch { return 'dark'; } });
@@ -150,6 +152,18 @@ export default function Me() {
       </div></section>
 
       {!api.demo && <button className="btn block" style={{ marginTop: 8 }} onClick={() => sb.auth.signOut().then(() => location.reload())}>Sign out</button>}
+      {!api.demo && <button className="btn ghost block" style={{ marginTop: 8, color: 'var(--bad)' }} onClick={() => setLeaving(true)}>Leave the squad</button>}
+
+      {leaving && (
+        <Sheet title="Leave the squad?" onClose={() => { setLeaving(false); setLeaveText(''); }}>
+          <p className="small">This deletes your logs, XP, badges, hobbies, plans you host and your balances with friends. It can’t be undone. Settle up first if anyone owes you.</p>
+          <label className="field"><span>Type LEAVE to confirm</span><input value={leaveText} onChange={(e) => setLeaveText(e.target.value)} autoCapitalize="characters" /></label>
+          <button className="btn danger block" disabled={leaveText.trim().toUpperCase() !== 'LEAVE'} onClick={async () => {
+            const ok = await act('bo_leave_squad');
+            if (ok !== undefined) { await sb.auth.signOut(); location.reload(); }
+          }}>Leave and delete my data</button>
+        </Sheet>
+      )}
 
       {edit && (
         <Sheet title="Edit profile" onClose={() => setEdit(false)}>
