@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet } from '../ui';
+import { Sheet, Av } from '../ui';
 import { BADGES, half, level, timeAgo, type Member } from '../lib';
 import { DuelForm } from './Play';
 
@@ -38,7 +38,7 @@ export default function Squad() {
               return (
                 <button key={m.id} onClick={() => m.id !== s.me.id && setPick(m)} style={{ width: '100%', textAlign: 'left' }}>
                   <b className={'rank r' + (i + 1)}>{i + 1}</b>
-                  <div className="avatar">{m.avatar}</div>
+                  <div className="avatar"><Av v={m.avatar} size={40} /></div>
                   <div className="grow">
                     <div className="t">{m.name}{m.id === s.me.id && m.name !== 'You' ? ' (you)' : ''}</div>
                     <div className="s">{lv.name} · {m.streak}🔥 · {m.cut_pct == null ? 'new' : `${m.cut_pct}% cut`} · today {half(m.today_smoked)}/{allow == null ? '–' : half(allow)}</div>
@@ -59,7 +59,7 @@ export default function Squad() {
               const m = who(f.user_id);
               return (
                 <div key={f.id} className="feeditem">
-                  <div className="avatar sm">{m?.avatar ?? '🏆'}</div>
+                  <div className="avatar sm"><Av v={m?.avatar ?? '🏆'} size={30} /></div>
                   <div className="grow s"><b>{m?.name ?? 'Squad'}</b> {f.text}</div>
                   <span className="small muted">{timeAgo(f.at)}</span>
                 </div>
@@ -71,7 +71,7 @@ export default function Squad() {
       <p className="small muted" style={{ margin: '0 4px' }}>Tap a friend to see their badges or challenge them to a duel.</p>
 
       {pick && (
-        <Sheet title={`${pick.avatar} ${pick.name}`} onClose={() => { setPick(null); setRemoving(false); }}>
+        <Sheet title={<><Av v={pick.avatar} size={26} /> {pick.name}</>} onClose={() => { setPick(null); setRemoving(false); }}>
           <div className="grid2" style={{ marginBottom: 14 }}>
             <div className="stat"><div className="v">{pick.xp.toLocaleString('en-IN')}</div><div className="k">XP · {level(pick.xp).name}</div></div>
             <div className="stat"><div className="v">{pick.cut_pct == null ? '–' : `${pick.cut_pct}%`}</div><div className="k">cut from {half(pick.baseline)}/day</div></div>

@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { AppCtx, type Tab, type PlansSeg, type Game } from './ctx';
 import { live, makeDemo, sb, getSession, type Api } from './api';
 import { BADGES, level, half, inr, play, setSound, timeAgo, type State, type Gate } from './lib';
-import { AppIcon, Phoenix, Icons, Sheet, Count, EMOJIS } from './ui';
+import { AppIcon, Phoenix, Icons, Sheet, Count, AvatarPicker, randomAvatar } from './ui';
 import Today from './screens/Today';
 import Squad from './screens/Squad';
 import Play from './screens/Play';
@@ -273,7 +273,7 @@ function alertLike(msg: string) { const d = document.createElement('div'); d.cla
 function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
   const code = store.get('bo_join');
   const [name, setName] = useState('');
-  const [avatar, setAvatar] = useState('🦅');
+  const [avatar, setAvatar] = useState(() => randomAvatar());
   const [base, setBase] = useState(10);
   const [price, setPrice] = useState('28');
   const [busy, setBusy] = useState(false);
@@ -304,7 +304,7 @@ function Join({ gate, onDone }: { gate: Gate; onDone: () => Promise<void> }) {
         <div className="sub">{gate.has_members ? 'Set your starting point' : 'You’re first, so you’ll be the admin'}</div></div><Phoenix size={44} /></header>
       <section className="card">
         <label className="field"><span>Your name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tanmay" maxLength={40} autoFocus /></label>
-        <div className="field"><span>Avatar</span><div className="emojis">{EMOJIS.map((x) => <button key={x} className={avatar === x ? 'on' : ''} onClick={() => setAvatar(x)}>{x}</button>)}</div></div>
+        <div className="field"><span>Pick your face</span><AvatarPicker value={avatar} onPick={setAvatar} /></div>
       </section>
       <section className="card">
         <div className="field"><span>How many a day, honestly, right now?</span>

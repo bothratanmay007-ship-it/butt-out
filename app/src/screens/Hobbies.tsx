@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet, HOBBY_EMOJIS } from '../ui';
+import { Sheet, HOBBY_EMOJIS, Av } from '../ui';
 import { inr, dec, num, dateOnly, play, repeatText } from '../lib';
 
 type Mode = null | 'spend' | 'sub' | 'goal' | 'settle';
@@ -100,7 +100,7 @@ export default function Hobbies() {
           const m = who(b.user_id), owesMe = num(b.amount) > 0;
           return (
             <div key={b.user_id} className="row" style={{ padding: '8px 0' }}>
-              <div className="avatar sm">{m?.avatar}</div>
+              <div className="avatar sm"><Av v={m?.avatar} size={30} /></div>
               <div className="grow">{owesMe ? <><b>{m?.name}</b> owes you</> : <>You owe <b>{m?.name}</b></>}</div>
               <b style={{ color: owesMe ? 'var(--good)' : 'var(--bad)' }}>{inr(Math.abs(num(b.amount)))}</b>
               {!owesMe && <button className="btn sm fire" onClick={() => { setSettleWith(b.user_id); setSettleAmt(String(Math.abs(num(b.amount)))); setMode('settle'); }}>Settle</button>}

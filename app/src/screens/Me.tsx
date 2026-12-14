@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet, EMOJIS } from '../ui';
+import { Sheet, Av, AvatarPicker } from '../ui';
 import { BADGES, XP_REASONS, inr, half, level, LEVELS, timeAgo, dateOnly, setSound } from '../lib';
 import { FN, sb } from '../api';
 
@@ -66,7 +66,7 @@ export default function Me() {
       <header className="top"><div><h1>Me</h1><div className="sub">Year {s.year.year_no} · day {s.year.day_no} of 365</div></div></header>
 
       <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setEdit(true)}>
-        <div className="avatar" style={{ width: 60, height: 60, fontSize: 34 }}>{s.me.avatar}</div>
+        <div className="avatar" style={{ width: 60, height: 60, fontSize: 34 }}><Av v={s.me.avatar} size={60} /></div>
         <div className="grow"><div style={{ fontWeight: 750, fontSize: 20 }}>{s.me.name}</div>
           <div className="small muted">{lv.name} · {s.xp.toLocaleString('en-IN')} XP · {me?.streak ?? 0}🔥 streak</div></div>
         <span className="muted">Edit</span>
@@ -168,7 +168,7 @@ export default function Me() {
       {edit && (
         <Sheet title="Edit profile" onClose={() => setEdit(false)}>
           <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></label>
-          <div className="field"><span>Avatar</span><div className="emojis">{EMOJIS.map((x) => <button key={x} className={avatar === x ? 'on' : ''} onClick={() => setAvatar(x)}>{x}</button>)}</div></div>
+          <div className="field"><span>Avatar</span><AvatarPicker value={avatar} onPick={setAvatar} taken={s.members.filter((m) => m.id !== s.me.id).map((m) => m.avatar)} /></div>
           {s.year.price_editable && <label className="field"><span>Price per cig (₹), editable for the first 3 days of your year</span>
             <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} /></label>}
           <button className="btn fire block" onClick={async () => {

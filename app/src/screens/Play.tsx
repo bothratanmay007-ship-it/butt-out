@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet } from '../ui';
+import { Sheet, Av } from '../ui';
 import { level, num, dateOnly, type Member } from '../lib';
 
 export function DuelForm({ opponent, onDone }: { opponent?: Member; onDone: () => void }) {
@@ -16,7 +16,7 @@ export function DuelForm({ opponent, onDone }: { opponent?: Member; onDone: () =
       {!opponent && (
         <div className="field"><span>Who</span><div className="chips">
           {others.length === 0 && <span className="small muted">Invite friends first (Squad → Invite).</span>}
-          {others.map((m) => <button key={m.id} className={'chip' + (who === m.id ? ' on' : '')} onClick={() => setWho(m.id)}>{m.avatar} {m.name}</button>)}
+          {others.map((m) => <button key={m.id} className={'chip' + (who === m.id ? ' on' : '')} onClick={() => setWho(m.id)}><Av v={m.avatar} /> {m.name}</button>)}
         </div></div>
       )}
       <div className="field"><span>Length</span><div className="chips">{[1, 3, 7].map((d) => <button key={d} className={'chip' + (days === d ? ' on' : '')} onClick={() => setDays(d)}>{d} day{d > 1 ? 's' : ''}</button>)}</div></div>
@@ -102,7 +102,7 @@ export default function Play() {
             return (
               <div key={x.id} style={{ flexWrap: 'wrap' }}>
                 <div className="grow">
-                  <div className="t">{a?.avatar} {a?.name} vs {b?.avatar} {b?.name}</div>
+                  <div className="t"><Av v={a?.avatar} /> {a?.name} vs <Av v={b?.avatar} /> {b?.name}</div>
                   <div className="s">{x.stake} XP · {x.days} day{x.days > 1 ? 's' : ''} · {x.status === 'active' ? `${dateOnly(x.start_day!)}–${dateOnly(x.end_day!)}`
                     : x.status === 'done' ? (x.winner ? `${who(x.winner)?.name} won` : 'tie') : 'waiting for an answer'}</div>
                 </div>

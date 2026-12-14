@@ -53,6 +53,15 @@ input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); }
 .list .s { font-size: 13px; color: var(--ink2); }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-size: 22px; flex: none; }
 .avatar.sm { width: 30px; height: 30px; font-size: 16px; }
+.avatar > .av-img { width: 100%; height: 100%; }
+.av-img { border-radius: 50%; display: inline-block; vertical-align: middle; object-fit: cover; }
+.avpick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.avpick button { position: relative; aspect-ratio: 1; border-radius: 50%; padding: 0; overflow: hidden; background: var(--card); transition: transform .12s; }
+.avpick button:active { transform: scale(.94); }
+.avpick button img { width: 100%; height: 100%; display: block; }
+.avpick button.on { outline: 3px solid var(--fire); outline-offset: 2px; transform: scale(1.04); }
+.avpick button:disabled { opacity: .3; }
+.avpick .taken { position: absolute; inset: auto 0 38% 0; font-size: 11px; font-weight: 700; color: #fff; text-align: center; }
 
 .btn { height: 50px; border-radius: 14px; padding: 0 20px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--card2); transition: transform .12s; }
 .btn:active { transform: scale(.97); }

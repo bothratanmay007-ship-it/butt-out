@@ -17,6 +17,7 @@ export interface Api {
 
 function friendly(msg: string) {
   if (/fetch|network/i.test(msg)) return 'No connection. Try again.';
+  if (/profiles_av_unique/.test(msg)) return 'Someone in the squad already has that face. Pick another.';
   return msg.replace(/^.*?exception:\s*/i, '');
 }
 
@@ -71,7 +72,7 @@ function demoState(): State {
   });
   return {
     member: true, today, now: new Date().toISOString(),
-    me: { id: ME, name: 'You', avatar: '🦅', is_admin: true, sound: true, tutorial_done: false, goal_name: 'Goa trip', goal_amount: 25000, joined_at: iso(60 * 24 * 40) },
+    me: { id: ME, name: 'You', avatar: 'av:0', is_admin: true, sound: true, tutorial_done: false, goal_name: 'Goa trip', goal_amount: 25000, joined_at: iso(60 * 24 * 40) },
     invite_code: 'demo',
     year: { year_no: 1, start_date: addDays(today, -40), end_date: addDays(today, 324), baseline: 10, price: 28, day_no: 41, price_editable: false },
     calc: { allowance: 8.5, raw: 8.62, spend_cut: 1.37, payback: 0.07, bonus: 0.01, carry_in: 0.05, baseline: 10 },
@@ -84,10 +85,10 @@ function demoState(): State {
     xp_log: [{ at: iso(600), amount: 50, reason: 'under' }, { at: iso(600), amount: 20, reason: 'clean_day' }, { at: iso(900), amount: 40, reason: 'activity' }],
     not_burned: 16240, year_spend: 14000,
     members: [
-      m(ME, 'You', '🦅', 2380, 6, 10, 31, 8.5, 3.5, ['first_clean', 'first_hobby', 'social']),
-      m('d2', 'Rohan', '😎', 2910, 9, 15, 38, 12, 5, ['first_clean', 'streak_7', 'first_hobby', 'zero_day']),
-      m('d3', 'Kabir', '🐯', 1640, 2, 8, 19, 7, 6.5, ['first_clean', 'craving_10']),
-      m('d4', 'Ishaan', '🦊', 980, 0, 12, 8, 11.5, 12.5, ['first_hobby']),
+      m(ME, 'You', 'av:0', 2380, 6, 10, 31, 8.5, 3.5, ['first_clean', 'first_hobby', 'social']),
+      m('d2', 'Rohan', 'av:0', 2910, 9, 15, 38, 12, 5, ['first_clean', 'streak_7', 'first_hobby', 'zero_day']),
+      m('d3', 'Kabir', 'av:10', 1640, 2, 8, 19, 7, 6.5, ['first_clean', 'craving_10']),
+      m('d4', 'Ishaan', 'av:3', 980, 0, 12, 8, 11.5, 12.5, ['first_hobby']),
     ],
     feed: [
       { id: 9, user_id: 'd2', at: iso(12), kind: 'log', text: 'logged ½', data: {} },

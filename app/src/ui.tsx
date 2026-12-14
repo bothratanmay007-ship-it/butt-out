@@ -48,7 +48,7 @@ export function Ring({ value, max, over, children }: { value: number; max: numbe
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -57,7 +57,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-label={title}>
+      <div className="sheet" role="dialog" aria-label={typeof title === "string" ? title : undefined}>
         <div className="grab" />
         <div className="row between"><h2>{title}</h2><button className="btn sm" onClick={onClose}>Close</button></div>
         {children}
@@ -91,5 +91,22 @@ export const Icons = {
   bell: <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" {...P} /><path d="M10 20.5a2 2 0 0 0 4 0" {...P} /></svg>,
 };
 
-export const EMOJIS = ['🦅', '🔥', '😎', '🐯', '🦊', '🐺', '🦁', '🐼', '🐸', '🐙', '🦄', '🐲', '👑', '🚀', '⚡', '🌊'];
 export const HOBBY_EMOJIS = ['🎸', '🏊', '🧗', '🏺', '🎨', '📚', '🏋️', '🧘', '🥾', '🚴', '🎧', '🎹', '📷', '🍳', '♟️', '⚽', '🏸', '🎾', '🛹', '✍️', '🎮', '🌱', '🥋', '✨'];
+
+import { AVATARS, avatarIndex, avatarKey, avatarUri } from './avatars';
+export function Av({ v, size = 20 }: { v?: string | null; size?: number }) {
+  const i = avatarIndex(v);
+  if (i === null) return <>{v ?? ''}</>;
+  return <img className="av-img" src={avatarUri(i)} alt="" width={size} height={size} draggable={false} />;
+}
+export function AvatarPicker({ value, onPick, taken = [] }: { value: string; onPick: (v: string) => void; taken?: string[] }) {
+  return <div className="avpick">{AVATARS.map((_, i) => {
+    const k = avatarKey(i), busy = taken.includes(k) && k !== value;
+    return <button key={k} type="button" disabled={busy} className={value === k ? 'on' : ''} onClick={() => onPick(k)} aria-label={`Avatar ${i + 1}`}>
+      <img src={avatarUri(i)} alt="" draggable={false} />{busy && <span className="taken">taken</span>}</button>;
+  })}</div>;
+}
+export const randomAvatar = (taken: string[] = []) => {
+  const free = AVATARS.map((_, i) => avatarKey(i)).filter((k) => !taken.includes(k));
+  return free[Math.floor(Math.random() * free.length)] ?? avatarKey(0);
+};

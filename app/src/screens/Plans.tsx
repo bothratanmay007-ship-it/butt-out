@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../ctx';
-import { Sheet, HOBBY_EMOJIS } from '../ui';
+import { Sheet, HOBBY_EMOJIS, Av } from '../ui';
 import { inr, dayLabel, clock, num, dateOnly, repeatText, play, WEEKDAYS, type Activity } from '../lib';
 import Hobbies from './Hobbies';
 
@@ -110,7 +110,7 @@ export default function Plans() {
           {a.people.map((p) => {
             const u = who(p.user_id);
             return <span key={p.user_id} className={'pill' + (p.status === 'going' ? ' good' : p.status === 'declined' ? ' bad' : '')}>
-              {u?.avatar} {u?.name}{p.status === 'going' && num(p.share) > 0 && a.repeat_freq === 'none' ? ` · ${inr(p.share)}` : p.status === 'invited' ? ' · ?' : ''}</span>;
+              <Av v={u?.avatar} /> {u?.name}{p.status === 'going' && num(p.share) > 0 && a.repeat_freq === 'none' ? ` · ${inr(p.share)}` : p.status === 'invited' ? ' · ?' : ''}</span>;
           })}
         </div>
         {num(a.total_cost) > 0 && a.repeat_freq === 'none' && <div className="small muted" style={{ marginBottom: 10 }}>{goingN} going · split {a.split_mode === 'equal' ? 'equally' : `by ${a.split_mode}`} · {who(a.paid_by)?.name} pays; shares count as each person’s hobby spend on the day</div>}
@@ -151,11 +151,11 @@ export default function Plans() {
               <div className="list">
                 {todays.map((a) => {
                   const isDone = a.done_today.includes(me);
-                  const others = a.done_today.filter((u) => u !== me).map((u) => who(u)?.avatar).join(' ');
+                  const others = a.done_today.filter((u) => u !== me);
                   return (
                     <div key={a.id}>
                       <span style={{ fontSize: 24 }}>{a.emoji}</span>
-                      <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)} · {a.repeat_freq === 'none' ? '+40 XP' : '+15 XP'}{a.streak ? ` · ${a.streak}🔥 streak` : ''}{others ? ` · done: ${others}` : ''}</div></div>
+                      <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)} · {a.repeat_freq === 'none' ? '+40 XP' : '+15 XP'}{a.streak ? ` · ${a.streak}🔥 streak` : ''}{others.length ? <> · done: {others.map((u) => <Av key={u} v={who(u)?.avatar} size={16} />)}</> : null}</div></div>
                       {isDone ? <button className="btn sm good-btn" onClick={() => act('bo_undo_session', { p_aid: a.id, p_day: s.today }, 'Unticked')}>Done ✓</button>
                         : <button className="btn sm fire" onClick={() => done(a, s.today)}>Done</button>}
                     </div>
@@ -300,7 +300,7 @@ function CreatePlan({ onClose }: { onClose: () => void }) {
       <div className="field"><span>Who’s in</span><div className="chips">
         {others.length === 0 && <span className="small muted">Just you for now. Invite friends to the squad to add them.</span>}
         {others.map((m) => <button key={m.id} className={'chip' + (invited.includes(m.id) ? ' on' : '')}
-          onClick={() => setInvited((v) => v.includes(m.id) ? v.filter((x) => x !== m.id) : [...v, m.id])}>{m.avatar} {m.name}</button>)}</div>
+          onClick={() => setInvited((v) => v.includes(m.id) ? v.filter((x) => x !== m.id) : [...v, m.id])}><Av v={m.avatar} /> {m.name}</button>)}</div>
         {others.length > 0 && <div className="small muted" style={{ margin: '6px 4px 0' }}>{invited.length === 0 ? 'Nobody picked: a solo habit.' : `${invited.length} invited. They get one invite for the whole ${freq === 'none' ? 'plan' : 'routine'}.`}</div>}
       </div>
       <label className="field"><span>{freq === 'none' ? 'Total cost, you pay (₹, 0 if free)' : 'Cost per session, you pay (₹, 0 if free)'}</span>
@@ -312,7 +312,7 @@ function CreatePlan({ onClose }: { onClose: () => void }) {
           <div className="small muted" style={{ marginBottom: 8 }}>{SPLITS.find((x) => x.k === split)!.hint}. Only people who go are charged{freq !== 'none' ? ', session by session' : ''}.</div>
           {split !== 'equal' && people.map((id) => {
             const m = s.members.find((x) => x.id === id);
-            return <div key={id} className="row" style={{ marginBottom: 8 }}><span className="grow">{m?.avatar} {m?.name}</span>
+            return <div key={id} className="row" style={{ marginBottom: 8 }}><span className="grow"><Av v={m?.avatar} /> {m?.name}</span>
               <input style={{ width: 110, height: 40, borderRadius: 10, border: '1px solid var(--line)', background: 'var(--card)', padding: '0 10px' }}
                 inputMode="decimal" placeholder={split === 'shares' ? '1' : split === 'percent' ? '%' : '₹'} value={vals[id] ?? ''}
                 onChange={(e) => setVals({ ...vals, [id]: e.target.value.replace(/[^0-9.]/g, '') })} /></div>;
