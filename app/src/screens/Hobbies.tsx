@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
-import AddForm from './AddForm';
 import { inr, dec, num, dateOnly, repeatText } from '../lib';
 
 type Mode = null | 'goal' | 'settle';
@@ -14,7 +13,6 @@ export default function Hobbies() {
   const routinesFor = (name: string) => s.activities.filter((a) => a.repeat_freq !== 'none' && a.hobby_name.toLowerCase() === name.toLowerCase()
     && a.people.some((p) => p.user_id === s.me.id && p.status === 'going'));
   const [mode, setMode] = useState<Mode>(null);
-  const [adding, setAdding] = useState(false);
   const [goalName, setGoalName] = useState(s.me.goal_name ?? '');
   const [goalAmt, setGoalAmt] = useState(s.me.goal_amount ? String(s.me.goal_amount) : '');
   const hobbyName = (id: number) => s.hobbies.find((h) => h.id === id);
@@ -24,7 +22,7 @@ export default function Hobbies() {
 
   return (
     <>
-      <button className="btn fire block" style={{ marginBottom: 14 }} onClick={() => setAdding(true)} data-tour="spend">+ Add a plan, buy or subscription</button>
+
       {toConfirm.map((x) => (
         <div className="banner" key={x.id}>
           <b>{who(x.from_user)?.name} says they paid you {inr(x.amount)}</b>
@@ -79,8 +77,7 @@ export default function Hobbies() {
         })}
       </section>
 
-      <div className="row between" style={{ margin: '22px 4px 10px' }}><div className="section-title" style={{ margin: 0 }}>Subscriptions</div>
-        <button className="btn sm" onClick={() => open('sub')}>+ Add</button></div>
+      <div className="section-title">Subscriptions</div>
       <section className="card tight" data-tour="subs">
         <div className="list">
           {activeSubs.length === 0 && <div className="muted small">Monthly classes, memberships, apps. You’ll get a reminder 5 days before each renewal.</div>}
@@ -114,7 +111,7 @@ export default function Hobbies() {
         </div>
       </section>
 
-      {adding && <AddForm initial="buy" onClose={() => setAdding(false)} />}
+
 
       {mode === 'settle' && settleWith && (
         <Sheet title={`Pay ${who(settleWith)?.name}`} onClose={() => setMode(null)}>

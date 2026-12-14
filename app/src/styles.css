@@ -277,3 +277,4 @@ a.btn.fire { color: #fff; }
 .gc-hero p { font-size: 15px; line-height: 1.45; margin: 6px 0 0; }
 .google-btn { gap: 10px; }
 .google-btn svg { background: #fff; border-radius: 50%; padding: 3px; width: 26px; height: 26px; }
+.top > .btn, .top > button { white-space: nowrap; flex: none; }

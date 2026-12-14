@@ -132,13 +132,14 @@ export default function Plans() {
 
   return (
     <>
-      <header className="top"><div><h1>Plans</h1><div className="sub">New hobbies, routines and outings</div></div>
+      <header className="top"><div><h1>Plans</h1><div className="sub">Your new hobbies: when and what they cost</div></div>
         <button className="btn sm fire" onClick={() => setCreating(plansSeg === 'hobbies' ? 'buy' : 'plan')} data-tour="newplan">+ Add</button></header>
 
       <div className="seg" role="tablist">
-        <button className={plansSeg === 'plans' ? 'on' : ''} onClick={() => setPlansSeg('plans')}>Plans and routines</button>
-        <button className={plansSeg === 'hobbies' ? 'on' : ''} onClick={() => setPlansSeg('hobbies')}>Hobbies and money</button>
+        <button className={plansSeg === 'plans' ? 'on' : ''} onClick={() => setPlansSeg('plans')}>📅 Calendar</button>
+        <button className={plansSeg === 'hobbies' ? 'on' : ''} onClick={() => setPlansSeg('hobbies')}>₹ Money</button>
       </div>
+      <p className="small muted" style={{ margin: '-6px 4px 14px' }}>{plansSeg === 'plans' ? 'What you’re doing and when: today’s routines, invites, upcoming plans.' : 'What you’ve spent on hobbies, your subscriptions, the goal jar and who owes whom.'}</p>
 
       {plansSeg === 'hobbies' ? <Hobbies /> : (
         <>
