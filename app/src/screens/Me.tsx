@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av, AvatarPicker } from '../ui';
 import { QuitSheet } from './Stats';
+import { IosSetup, AndroidSetup, CalendarSetup } from './Setup';
 import { BADGES, XP_REASONS, inr, half, level, LEVELS, timeAgo, dateOnly, setSound } from '../lib';
 import { FN, sb } from '../api';
 
@@ -37,7 +38,6 @@ export default function Me() {
     void api.call<{ quicklog: string; calendar: string }>('bo_my_tokens').then((t) => t && setTokens(t)).catch(() => undefined);
   }, [api]);
 
-  const qUrl = (q: string) => `${FN}/quick-log?t=${tokens?.quicklog ?? '…'}&q=${q}`;
   const calHttps = `${FN}/cal-feed?t=${tokens?.calendar ?? '…'}`;
   const calWebcal = calHttps.replace(/^https:/, 'webcal:');
   const invite = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}`;
@@ -106,8 +106,8 @@ export default function Me() {
         <h2>Calendar</h2>
         <p className="small muted" style={{ marginTop: -4 }}>Plans you say yes to appear in your calendar on their own, under a calendar called “Plans”.</p>
         <div className="grid2">
-          <a className="btn" href={calWebcal}>Subscribe (iPhone)</a>
-          <button className="btn" onClick={() => setGuide('cal')}>Google Calendar</button>
+          <button className="btn" onClick={() => setGuide('cal')}>Set up calendar</button>
+          <a className="btn" href={calWebcal}>Quick add (iPhone)</a>
         </div>
       </section>
 
@@ -189,42 +189,9 @@ export default function Me() {
         </Sheet>
       )}
 
-      {guide === 'ios' && (
-        <Sheet title="iPhone quick log" onClose={() => setGuide(null)}>
-          <ol className="small" style={{ paddingLeft: 20, lineHeight: 1.6 }}>
-            <li>Open the <b>Shortcuts</b> app → <b>+</b> → name it <b>Water</b>.</li>
-            <li>Add the action <b>Choose from Menu</b>. Name the two options <b>1 glass</b> and <b>½ glass</b>.</li>
-            <li>Under <b>1 glass</b>, add <b>Get Contents of URL</b> and paste link 1 below. Under <b>½ glass</b>, do the same with link 2.</li>
-            <li>After the menu, add <b>Show Notification</b> with the text <b>💧 Logged</b>.</li>
-            <li>Back Tap: <b>Settings → Accessibility → Touch → Back Tap → Double Tap → Water</b>. Also works from the Action Button, Control Center, or “Hey Siri, Water”.</li>
-          </ol>
-          <div className="field"><span>Link 1 (1 glass)</span><div className="code">{qUrl('1')}</div></div>
-          <button className="btn block" style={{ marginBottom: 12 }} onClick={() => copy(qUrl('1'), 'Link 1')}>Copy link 1</button>
-          <div className="field"><span>Link 2 (½ glass)</span><div className="code">{qUrl('0.5')}</div></div>
-          <button className="btn block" onClick={() => copy(qUrl('0.5'), 'Link 2')}>Copy link 2</button>
-          <p className="small muted">These links are private to you. If someone else gets them, reset them below.</p>
-        </Sheet>
-      )}
-      {guide === 'android' && (
-        <Sheet title="Android quick log" onClose={() => setGuide(null)}>
-          <ol className="small" style={{ paddingLeft: 20, lineHeight: 1.6 }}>
-            <li>Open this app in <b>Chrome</b> → menu <b>⋮</b> → <b>Add to Home screen</b> / <b>Install app</b>.</li>
-            <li>Long-press the <b>BO</b> icon → you’ll see <b>1 glass</b> and <b>½ glass</b>. Tap one to log.</li>
-            <li>Drag either onto your home screen for one-tap logging.</li>
-          </ol>
-        </Sheet>
-      )}
-      {guide === 'cal' && (
-        <Sheet title="Google Calendar" onClose={() => setGuide(null)}>
-          <ol className="small" style={{ paddingLeft: 20, lineHeight: 1.6 }}>
-            <li>Copy the link below.</li>
-            <li>On a computer, open <b>calendar.google.com</b> → <b>Other calendars +</b> → <b>From URL</b> → paste → <b>Add calendar</b>. (The phone app can’t add feeds.)</li>
-            <li>Google refreshes feeds slowly, sometimes hours. Each plan also has an <b>Add to calendar</b> button for instant adding.</li>
-          </ol>
-          <div className="code" style={{ marginBottom: 12 }}>{calHttps}</div>
-          <button className="btn block" onClick={() => copy(calHttps, 'Calendar link')}>Copy link</button>
-        </Sheet>
-      )}
+      {guide === 'ios' && <IosSetup onClose={() => setGuide(null)} />}
+      {guide === 'android' && <AndroidSetup onClose={() => setGuide(null)} />}
+      {guide === 'cal' && <CalendarSetup onClose={() => setGuide(null)} />}
     </>
   );
 }

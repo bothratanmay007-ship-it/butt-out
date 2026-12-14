@@ -244,3 +244,29 @@ a.btn.fire { color: #fff; }
 .pe-row { display: flex; gap: 8px; font-size: 14px; color: var(--ink); text-decoration: none; align-items: flex-start; }
 .pe-link { color: var(--fire); font-weight: 600; word-break: break-word; }
 .pe-desc span { white-space: pre-wrap; color: var(--ink2); }
+
+/* setup walkthroughs */
+.sg-dots { display: flex; gap: 6px; justify-content: center; margin: 2px 0 10px; }
+.sg-dots button { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: all .2s; padding: 0; }
+.sg-dots button.done { background: color-mix(in srgb, var(--fire) 45%, transparent); }
+.sg-dots button.on { width: 22px; background: var(--fire); }
+.sg-n { font-size: 12px; font-weight: 700; color: var(--fire); text-transform: uppercase; letter-spacing: .04em; }
+.sg-title { font-size: 22px; margin: 4px 0 8px; }
+.sg-body { font-size: 15px; line-height: 1.5; }
+.sg-body p { margin: 0 0 10px; }
+.mock { margin-top: 12px; background: light-dark(#f2f2f7, #0e0e10); border: 1px dashed var(--line); border-radius: 16px; padding: 12px; }
+.mock::before { content: 'What you should see'; display: block; font-size: 11px; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+.sc-act { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; font-size: 14px; }
+.sc-ic { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: #fff; font-size: 14px; flex: none; }
+.sc-opt { margin-top: 6px; padding: 6px 10px; background: var(--card2); border-radius: 8px; }
+.sc-case { font-size: 12px; font-weight: 700; color: var(--ink2); margin: 6px 4px; }
+.sc-tok { background: color-mix(in srgb, #0a84ff 18%, transparent); color: #0a84ff; padding: 1px 6px; border-radius: 6px; font-weight: 600; }
+.mock-title { font-size: 20px; font-weight: 700; text-align: center; }
+.mock-title span { color: var(--ink2); font-size: 14px; }
+.mock-list { background: var(--card); border-radius: 12px; overflow: hidden; }
+.mock-list div { padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 14px; display: flex; justify-content: space-between; }
+.mock-list div:last-child { border-bottom: 0; }
+.mock-list div.on { font-weight: 650; }
+.mock-list span { color: var(--ink2); }
+.copyrow { display: flex; gap: 10px; align-items: flex-end; margin: 8px 0; }
+.copyrow .code { margin-top: 4px; max-height: 3.2em; overflow: hidden; }

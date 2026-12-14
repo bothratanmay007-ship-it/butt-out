@@ -27,12 +27,15 @@ Deno.serve(async (req) => {
       t = b.t ?? t; q = String(b.q ?? q); src = b.s ?? src;
     } catch { /* query params only */ }
   }
+  const test = q === "test";
   const qty = q === "0.5" || q === "½" || q === ".5" ? 0.5 : q === "1" ? 1 : NaN;
-  if (!t || !Number.isFinite(qty)) return reply(400, "Couldn't save, try again");
+  if (!t || (!test && !Number.isFinite(qty))) return reply(400, "Couldn't save, try again");
   if (!["shortcut", "android", "app"].includes(src)) src = "shortcut";
 
   const { data: tok } = await db.from("tokens").select("user_id").eq("quicklog", t).maybeSingle();
   if (!tok) return reply(401, "Couldn't save, check setup");
+  // Setup check: confirms the code works without logging anything.
+  if (test) return reply(200, "✅ Connected. Nothing was logged.");
 
   const { data: log, error } = await db.from("smoke_logs")
     .insert({ user_id: tok.user_id, day: istDay(), qty, source: src }).select("id").single();
