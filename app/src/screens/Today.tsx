@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
-import { Ring, Sheet, Icons } from '../ui';
+import { Ring, Sheet, Icons, hardRefresh } from '../ui';
 import { QuitCard } from './Stats';
 import JoinRequests from './JoinRequests';
 import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo } from '../lib';
@@ -57,7 +57,10 @@ export default function Today({ onBell }: { onBell: () => void }) {
           <h1>Today</h1>
           <div className="sub">Day {s.year.day_no} of 365 · {lv.name}</div>
         </div>
-        <button className="iconbtn" aria-label="Notifications" onClick={onBell}>{Icons.bell}{unread > 0 && <span className="dot" />}</button>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="iconbtn" aria-label="Refresh" title="Refresh" onClick={() => void hardRefresh()} style={{ fontSize: 20, fontWeight: 700 }}>↻</button>
+          <button className="iconbtn" aria-label="Notifications" onClick={onBell}>{Icons.bell}{unread > 0 && <span className="dot" />}</button>
+        </div>
       </header>
 
       <JoinRequests />

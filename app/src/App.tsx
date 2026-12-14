@@ -23,6 +23,7 @@ const store = {
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
 };
 if (params.get('join')) store.set('bo_join', params.get('join')!);
+if (params.has('r')) { params.delete('r'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }
 const pendingLog = params.get('log');
 if (params.has('join') || params.has('log')) history.replaceState(null, '', location.pathname);
 
@@ -122,6 +123,20 @@ export default function App() {
     const t = setInterval(check, 10 * 60e3);
     return () => { document.removeEventListener('visibilitychange', check); clearInterval(t); };
   }, []);
+
+  // Opened from a notification: go to the right screen.
+  useEffect(() => {
+    if (!data?.member) return;
+    const open = (go: string | null) => {
+      if (!go) return;
+      if (go === 'money') { setPlansSeg('hobbies'); setTab('plans'); } else if (['today', 'squad', 'play', 'plans', 'me'].includes(go)) setTab(go as Tab);
+      void load();
+    };
+    if (params.get('go')) { open(params.get('go')); params.delete('go'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }
+    const onMsg = (e: MessageEvent) => { if (e.data?.type === 'go') open(new URL(e.data.url).searchParams.get('go')); };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+  }, [data?.member, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Back from Google Calendar sign-in
   useEffect(() => {
@@ -227,6 +242,7 @@ export default function App() {
               }}>
                 <div className="grow"><div className={n.read ? '' : 't'}>{n.text}</div><div className="s">{timeAgo(n.at)}</div></div>
                 {!n.read && <span className="pill fire">new</span>}
+                <span className="muted" aria-hidden="true">›</span>
               </button>
             ))}
           </div></section>

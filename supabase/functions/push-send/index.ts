@@ -16,6 +16,9 @@ async function keys(): Promise<{ publicKey: string; privateKey: string }> {
   return k;
 }
 
+// Which screen a tapped notification opens.
+const GO: Record<string, string> = { join_request: "squad", duel: "play", invite: "plans", accept: "plans", cancel: "plans", settle: "money", renewal: "money" };
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const k = await keys();
@@ -31,7 +34,7 @@ Deno.serve(async (req) => {
     for (const s of subs ?? []) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ title: "BO", body: n.text, tag: `${n.kind}-${n.id}` }), { TTL: 86400 });
+          JSON.stringify({ title: "BO", body: n.text, tag: `${n.kind}-${n.id}`, url: `./?go=${GO[n.kind as string] ?? "today"}` }), { TTL: 86400 });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;

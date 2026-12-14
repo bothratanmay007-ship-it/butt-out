@@ -110,3 +110,11 @@ export const randomAvatar = (taken: string[] = []) => {
   const free = AVATARS.map((_, i) => avatarKey(i)).filter((k) => !taken.includes(k));
   return free[Math.floor(Math.random() * free.length)] ?? avatarKey(0);
 };
+
+// Hard refresh: drop cached copies and load the newest version.
+export async function hardRefresh() {
+  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch { /* no cache api */ }
+  try { const rs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((rs ?? []).map((r) => r.update().catch(() => undefined))); } catch { /* ignore */ }
+  const u = new URL(location.href); u.searchParams.set('r', String(Date.now()));
+  location.replace(u.toString());
+}
