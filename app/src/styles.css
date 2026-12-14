@@ -189,3 +189,5 @@ a.btn.fire { color: #fff; }
 .weekdays button { aspect-ratio: 1; border-radius: 50%; background: var(--card2); font-weight: 700; font-size: 14px; }
 .weekdays button.on { background: var(--fire); color: #fff; }
 .btn.good-btn { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.confirm-row { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.btn.danger { background: var(--bad); color: #fff; }

@@ -8,6 +8,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
   const sessions = s.activities.filter((a) => a.repeat_freq !== 'none' && a.today_session && !a.my_skips.includes(s.today)
     && a.people.some((p) => p.user_id === s.me.id && p.status === 'going'));
   const [why, setWhy] = useState(false);
+  const [confirmId, setConfirmId] = useState<number | null>(null);
   const allowance = num(s.calc.allowance);
   const smoked = s.logs_today.reduce((a, l) => a + num(l.qty), 0);
   const left = allowance - smoked;
@@ -127,11 +128,17 @@ export default function Today({ onBell }: { onBell: () => void }) {
       )}
 
       <section className="card tight">
-        <div className="row between" style={{ padding: '10px 18px 4px' }}><h3 style={{ margin: 0 }}>Today’s log</h3><span className="small muted">tap to undo</span></div>
+        <div className="row between" style={{ padding: '10px 18px 4px' }}><h3 style={{ margin: 0 }}>Today’s log</h3><span className="small muted">tap a line to remove it</span></div>
         <div className="list">
           {s.logs_today.length === 0 && <div className="muted small">Nothing logged yet today.</div>}
-          {s.logs_today.map((l) => (
-            <button key={l.id} onClick={() => act('bo_undo_log', { p_id: l.id }, 'Removed')} style={{ width: '100%', textAlign: 'left' }}>
+          {s.logs_today.map((l) => confirmId === l.id ? (
+            <div key={l.id} className="confirm-row">
+              <span className="grow"><span className="t">Remove {half(l.qty)} at {clock(l.at)}?</span></span>
+              <button className="btn sm" onClick={() => setConfirmId(null)}>Keep</button>
+              <button className="btn sm danger" onClick={async () => { setConfirmId(null); await act('bo_undo_log', { p_id: l.id }, 'Removed'); }}>Remove</button>
+            </div>
+          ) : (
+            <button key={l.id} onClick={() => setConfirmId(l.id)} style={{ width: '100%', textAlign: 'left' }} aria-label={`Remove ${half(l.qty)} logged at ${clock(l.at)}`}>
               <span className="grow"><span className="t">{half(l.qty)}</span> <span className="s">· {clock(l.at)} · {timeAgo(l.at)}</span></span>
               <span className="pill">{l.source === 'shortcut' ? 'Shortcut' : l.source === 'android' ? 'Android' : 'App'}</span>
             </button>

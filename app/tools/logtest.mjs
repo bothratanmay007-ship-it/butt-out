@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto('http://localhost:4173/butt-out/?demo'); await p.waitForSelector('.ring');
+const count = () => p.locator('.list button[aria-label^="Remove"]').count();
+const before = await count();
+await p.locator('.list button[aria-label^="Remove"]').first().click(); await p.waitForTimeout(300);
+const afterTap = await count() + await p.locator('.confirm-row').count();
+await p.locator('.confirm-row').scrollIntoViewIfNeeded(); await p.screenshot({ path: '/tmp/confirm.png' });
+await p.click('.confirm-row button:has-text("Keep")'); await p.waitForTimeout(300);
+const afterKeep = await count();
+await p.locator('.list button[aria-label^="Remove"]').first().click();
+await p.click('.confirm-row button:has-text("Remove")'); await p.waitForTimeout(500);
+const afterRemove = await count();
+console.log(JSON.stringify({ before, afterTap, afterKeep, afterRemove, errs }));
+await b.close();
