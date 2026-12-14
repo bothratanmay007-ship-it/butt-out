@@ -1,35 +1,40 @@
-// Private calendar feed: the plans a person said yes to. Subscribe once: webcal://…/cal-feed?t=<token>
+// Private calendar feed: the plans a person said yes to, repeating plans as real repeating events.
+// Subscribe once: webcal://…/cal-feed?t=<token>
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-// Fold long lines at 75 octets as RFC 5545 asks.
+const DAYS = ["", "MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 function fold(line: string): string {
-  const bytes = new TextEncoder().encode(line);
-  if (bytes.length <= 75) return line;
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
   const out: string[] = []; let cur = "";
   for (const ch of line) {
-    if (new TextEncoder().encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ch; } else cur += ch;
+    if (enc.encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ch; } else cur += ch;
   }
   out.push(cur);
   return out.join("\r\n ");
 }
+// IST calendar date of an instant, e.g. "2026-12-14"
+const istDate = (d: Date) => new Date(d.getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 Deno.serve(async (req) => {
   const t = new URL(req.url).searchParams.get("t") ?? "";
   const { data: tok } = t ? await db.from("tokens").select("user_id").eq("calendar", t).maybeSingle() : { data: null };
   if (!tok) return new Response("Not found", { status: 404 });
 
-  const since = new Date(Date.now() - 60 * 864e5).toISOString();
-  const { data: mine } = await db.from("activity_people").select("activity_id")
-    .eq("user_id", tok.user_id).eq("status", "going");
+  const { data: mine } = await db.from("activity_people").select("activity_id").eq("user_id", tok.user_id).eq("status", "going");
   const ids = (mine ?? []).map((r) => r.activity_id);
   const { data: acts } = ids.length
-    ? await db.from("activities").select("*").in("id", ids).eq("cancelled", false).gte("starts_at", since)
+    ? await db.from("activities").select("*").in("id", ids).eq("cancelled", false)
     : { data: [] as Record<string, unknown>[] };
+  const { data: skips } = ids.length
+    ? await db.from("session_skips").select("activity_id, occ_date").eq("user_id", tok.user_id).in("activity_id", ids)
+    : { data: [] as { activity_id: number; occ_date: string }[] };
 
+  const cutoff = Date.now() - 60 * 864e5;
   const now = stamp(new Date());
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BO//Plans//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -37,10 +42,26 @@ Deno.serve(async (req) => {
   ];
   for (const a of acts ?? []) {
     const start = new Date(a.starts_at as string);
+    const rep = a.repeat_freq as string;
+    if (rep === "none" && start.getTime() < cutoff) continue;
+    if (rep !== "none" && a.repeat_until && new Date(`${a.repeat_until}T23:59:59+05:30`).getTime() < cutoff) continue;
     const end = new Date(start.getTime() + (a.duration_min as number) * 60e3);
     lines.push("BEGIN:VEVENT", `UID:plan-${a.id}@bo`, `DTSTAMP:${now}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
       fold(`SUMMARY:${esc(`${a.emoji} ${a.title}`)}`));
     if (a.place) lines.push(fold(`LOCATION:${esc(a.place as string)}`));
+    if (rep !== "none") {
+      let rule = `RRULE:FREQ=${rep.toUpperCase()};INTERVAL=${a.repeat_interval}`;
+      const days = (a.repeat_days as number[]) ?? [];
+      if (rep === "weekly" && days.length) rule += `;BYDAY=${days.map((d) => DAYS[d]).join(",")}`;
+      if (a.repeat_until) rule += `;UNTIL=${String(a.repeat_until).replace(/-/g, "")}T182959Z`;
+      else if (a.repeat_count) rule += `;COUNT=${a.repeat_count}`;
+      lines.push(rule);
+      // Skipped sessions: same time of day as the first session.
+      const offsetMs = start.getTime() - new Date(`${istDate(start)}T00:00:00+05:30`).getTime();
+      for (const s of (skips ?? []).filter((k) => k.activity_id === a.id)) {
+        lines.push(`EXDATE:${stamp(new Date(new Date(`${s.occ_date}T00:00:00+05:30`).getTime() + offsetMs))}`);
+      }
+    }
     lines.push("BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", fold(`DESCRIPTION:${esc(a.title as string)}`), "END:VALARM", "END:VEVENT");
   }
   lines.push("END:VCALENDAR");

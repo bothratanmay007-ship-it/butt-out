@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, HOBBY_EMOJIS } from '../ui';
-import { inr, dec, num, dateOnly, play } from '../lib';
+import { inr, dec, num, dateOnly, play, repeatText } from '../lib';
 
-type Mode = null | 'spend' | 'sub' | 'goal';
+type Mode = null | 'spend' | 'sub' | 'goal' | 'settle';
 
 export default function Hobbies() {
-  const { s, act } = useApp();
+  const { s, act, who } = useApp();
+  const [settleWith, setSettleWith] = useState<string | null>(null);
+  const [settleAmt, setSettleAmt] = useState('');
+  const toConfirm = s.settlements.filter((x) => x.to_user === s.me.id && !x.confirmed);
+  const routinesFor = (name: string) => s.activities.filter((a) => a.repeat_freq !== 'none' && a.hobby_name.toLowerCase() === name.toLowerCase()
+    && a.people.some((p) => p.user_id === s.me.id && p.status === 'going'));
   const [mode, setMode] = useState<Mode>(null);
   const [hobbyId, setHobbyId] = useState<number | 'new'>(s.hobbies[0]?.id ?? 'new');
   const [newName, setNewName] = useState('');
@@ -46,8 +51,19 @@ export default function Hobbies() {
 
   return (
     <>
-      <header className="top"><div><h1>Hobbies</h1><div className="sub">Only new hobbies count</div></div>
-        <button className="btn sm fire" onClick={() => open('spend')} data-tour="spend">+ Spend</button></header>
+      <div className="grid2" style={{ marginBottom: 14 }}>
+        <button className="btn fire" onClick={() => open('spend')} data-tour="spend">+ Hobby spend</button>
+        <button className="btn" onClick={() => open('sub')}>+ Subscription</button>
+      </div>
+      {toConfirm.map((x) => (
+        <div className="banner" key={x.id}>
+          <b>{who(x.from_user)?.name} says they paid you {inr(x.amount)}</b>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn sm fire" onClick={() => act('bo_confirm_settlement', { p_id: x.id, p_ok: true }, 'Confirmed')}>Got it</button>
+            <button className="btn sm" onClick={() => act('bo_confirm_settlement', { p_id: x.id, p_ok: false }, 'Rejected')}>Not received</button>
+          </div>
+        </div>
+      ))}
 
       <section className="card" data-tour="pool">
         <h3>This year’s cig money, moved into hobbies</h3>
@@ -72,9 +88,25 @@ export default function Hobbies() {
           {s.hobbies.length === 0 && <div className="muted small">Add your first spend to start a hobby.</div>}
           {s.hobbies.map((h) => (
             <div key={h.id}><div className="avatar">{h.emoji}</div><div className="grow"><div className="t">{h.name}</div>
-              <div className="s">since {dateOnly(h.created_at.slice(0, 10))}</div></div><b>{inr(h.spent)}</b></div>
+              <div className="s">{routinesFor(h.name).length ? routinesFor(h.name).map((a) => `${repeatText(a)}${a.streak ? ` · ${a.streak}🔥` : ''}`).join(' / ') : `since ${dateOnly(h.created_at.slice(0, 10))} · no routine yet`}</div></div><b>{inr(h.spent)}</b></div>
           ))}
         </div>
+      </section>
+
+      <section className="card" data-tour="balances" style={{ marginTop: 14 }}>
+        <h2>Who owes whom</h2>
+        {s.balances.length === 0 && <div className="muted small">All square.</div>}
+        {s.balances.map((b) => {
+          const m = who(b.user_id), owesMe = num(b.amount) > 0;
+          return (
+            <div key={b.user_id} className="row" style={{ padding: '8px 0' }}>
+              <div className="avatar sm">{m?.avatar}</div>
+              <div className="grow">{owesMe ? <><b>{m?.name}</b> owes you</> : <>You owe <b>{m?.name}</b></>}</div>
+              <b style={{ color: owesMe ? 'var(--good)' : 'var(--bad)' }}>{inr(Math.abs(num(b.amount)))}</b>
+              {!owesMe && <button className="btn sm fire" onClick={() => { setSettleWith(b.user_id); setSettleAmt(String(Math.abs(num(b.amount)))); setMode('settle'); }}>Settle</button>}
+            </div>
+          );
+        })}
       </section>
 
       <div className="row between" style={{ margin: '22px 4px 10px' }}><div className="section-title" style={{ margin: 0 }}>Subscriptions</div>
@@ -135,6 +167,17 @@ export default function Hobbies() {
           )}
           <div className="banner small">{amt > 0 ? <>From today your allowance drops by <b>{dec(cutPerDay)}</b> a day ({inr(amt)} ÷ 365 ÷ {inr(s.year.price)}). Past days stay as they were.</> : 'Only spend on hobbies or activities that are new to you.'}</div>
           <button className="btn fire block" disabled={!(amt > 0) || (hobbyId === 'new' && !newName.trim())} onClick={save}>Save</button>
+        </Sheet>
+      )}
+
+      {mode === 'settle' && settleWith && (
+        <Sheet title={`Pay ${who(settleWith)?.name}`} onClose={() => setMode(null)}>
+          <p className="muted small">Pay them outside the app (UPI, cash), then record it here. They’ll be asked to confirm.</p>
+          <label className="field"><span>Amount paid (₹)</span><input inputMode="decimal" value={settleAmt} onChange={(e) => setSettleAmt(e.target.value.replace(/[^0-9.]/g, ''))} /></label>
+          <button className="btn fire block" disabled={!(Number(settleAmt) > 0)} onClick={async () => {
+            const ok = await act('bo_settle', { p_to: settleWith, p_amount: Number(settleAmt) }, 'Sent for confirmation');
+            if (ok !== undefined) setMode(null);
+          }}>I’ve paid {inr(Number(settleAmt) || 0)}</button>
         </Sheet>
       )}
 

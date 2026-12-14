@@ -4,7 +4,9 @@ import { Ring, Sheet, Icons } from '../ui';
 import { half, inr, level, dec, num, clock, play, dateOnly, timeAgo } from '../lib';
 
 export default function Today({ onBell }: { onBell: () => void }) {
-  const { s, act, toast, openCraving, setTab } = useApp();
+  const { s, act, toast, openCraving, setTab, setPlansSeg } = useApp();
+  const sessions = s.activities.filter((a) => a.repeat_freq !== 'none' && a.today_session && !a.my_skips.includes(s.today)
+    && a.people.some((p) => p.user_id === s.me.id && p.status === 'going'));
   const [why, setWhy] = useState(false);
   const allowance = num(s.calc.allowance);
   const smoked = s.logs_today.reduce((a, l) => a + num(l.qty), 0);
@@ -76,6 +78,26 @@ export default function Today({ onBell }: { onBell: () => void }) {
         <div className="stat"><div className="v">{inr(s.not_burned)}</div><div className="k">not burned</div></div>
       </div>
 
+      {sessions.length > 0 && (
+        <section className="card tight" data-tour="sessions">
+          <div className="row between" style={{ padding: '12px 18px 2px' }}><h3 style={{ margin: 0 }}>Today’s routines</h3>
+            <button className="small muted" onClick={() => { setPlansSeg('plans'); setTab('plans'); }}>All plans ›</button></div>
+          <div className="list">
+            {sessions.map((a) => {
+              const done = a.done_today.includes(s.me.id);
+              return (
+                <div key={a.id}>
+                  <span style={{ fontSize: 24 }}>{a.emoji}</span>
+                  <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)}{a.streak ? ` · ${a.streak}🔥` : ''}</div></div>
+                  {done ? <button className="btn sm good-btn" onClick={() => act('bo_undo_session', { p_aid: a.id, p_day: s.today }, 'Unticked')}>Done ✓</button>
+                    : <button className="btn sm fire" onClick={async () => { const xp = await act<number>('bo_session_done', { p_aid: a.id, p_day: s.today }); if (xp !== undefined) { play(num(xp) > 0 ? 'coin' : 'tap'); toast(num(xp) > 0 ? `${a.emoji} Done · +${xp} XP` : `${a.emoji} Done`); } }}>Done</button>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="card" data-tour="xp">
         <div className="row between" style={{ marginBottom: 8 }}>
           <b>{lv.name} · {s.xp.toLocaleString('en-IN')} XP</b>
@@ -84,7 +106,7 @@ export default function Today({ onBell }: { onBell: () => void }) {
         <div className="xpbar"><i style={{ width: `${lv.pct * 100}%` }} /></div>
       </section>
 
-      <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={openCraving} data-tour="craving">
+      <button className="card row" style={{ width: '100%', textAlign: 'left' }} onClick={() => openCraving()} data-tour="craving">
         <div className="avatar" style={{ background: 'var(--glow)' }}>🛡️</div>
         <div className="grow"><div style={{ fontWeight: 700 }}>Beat a craving</div>
           <div className="small muted">3 minutes, a quick game, +XP. {s.cravings_today ? `${s.cravings_today} today` : ''}</div></div>

@@ -1,5 +1,5 @@
 import { createClient, type Session } from '@supabase/supabase-js';
-import type { State, Gate, Member } from './lib';
+import type { State, Gate, Member, Activity } from './lib';
 
 export const SUPABASE_URL = 'https://cprvriofpklytbjpxujn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_j8kcC-vEU6TuoT7ARMobiA_zkJPEkr7';
@@ -47,6 +47,16 @@ const ME = 'demo-me';
 const iso = (minsAgo: number) => new Date(Date.now() - minsAgo * 60e3).toISOString();
 const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+
+function atToday(h: number, daysAgo = 0) {
+  const d = new Date(Date.now() + 5.5 * 3600e3); d.setUTCHours(h, 0, 0, 0);
+  return new Date(d.getTime() - 5.5 * 3600e3 - daysAgo * 864e5).toISOString();
+}
+function plan(p: Partial<Activity> & Pick<Activity, 'id' | 'host_id' | 'title' | 'emoji' | 'hobby_name' | 'starts_at' | 'people'>): Activity {
+  return { duration_min: 120, place: null, total_cost: 0, split_mode: 'equal', paid_by: p.host_id, finalized: false, cancelled: false,
+    repeat_freq: 'none', repeat_interval: 1, repeat_days: [], repeat_until: null, repeat_count: null, next_date: p.starts_at.slice(0, 10),
+    today_session: false, yesterday_session: false, upcoming: [], my_done: [], my_skips: [], done_today: [], streak: 0, sessions_done: 0, ...p };
+}
 
 function demoState(): State {
   const today = todayIST();
@@ -100,19 +110,29 @@ function demoState(): State {
     ],
     subs: [{ id: 1, hobby_id: 1, title: 'Guitar lessons', amount: 1500, period: 'month', started_on: addDays(today, -26), period_end: addDays(today, 4), decision: 'pending', status: 'active' }],
     activities: [
-      { id: 1, host_id: ME, title: 'Pottery class', emoji: '🏺', hobby_name: 'Pottery', starts_at: new Date(Date.now() + 2 * 864e5).toISOString(),
+      plan({ id: 7, host_id: ME, title: 'Guitar practice', emoji: '🎸', hobby_name: 'Guitar', starts_at: atToday(19), duration_min: 30,
+        repeat_freq: 'daily', today_session: true, upcoming: [today, addDays(today, 1), addDays(today, 2)], next_date: today,
+        my_done: [addDays(today, -1), addDays(today, -2), addDays(today, -3), addDays(today, -4)], streak: 4, sessions_done: 11,
+        people: [{ user_id: ME, status: 'going', share: 0, split_value: null }] }),
+      plan({ id: 8, host_id: 'd2', title: 'Badminton', emoji: '🏸', hobby_name: 'Badminton', starts_at: atToday(7, -14), duration_min: 90,
+        place: 'Court 3', total_cost: 400, repeat_freq: 'weekly', repeat_days: [1, 3, 5], today_session: true,
+        upcoming: [today, addDays(today, 2), addDays(today, 4)], next_date: today, my_done: [addDays(today, -3)], streak: 5, sessions_done: 6,
+        done_today: ['d2'], people: [{ user_id: 'd2', status: 'going', share: 0, split_value: null }, { user_id: ME, status: 'going', share: 0, split_value: null },
+          { user_id: 'd3', status: 'going', share: 0, split_value: null }] }),
+      plan({ id: 1, host_id: ME, title: 'Pottery class', emoji: '🏺', hobby_name: 'Pottery', starts_at: new Date(Date.now() + 2 * 864e5).toISOString(),
         duration_min: 120, place: 'Clay Studio', total_cost: 3000, split_mode: 'equal', paid_by: ME, finalized: false, cancelled: false,
         people: [{ user_id: ME, status: 'going', share: 1000, split_value: null }, { user_id: 'd2', status: 'going', share: 1000, split_value: null },
-                 { user_id: 'd3', status: 'going', share: 1000, split_value: null }, { user_id: 'd4', status: 'invited', share: 0, split_value: null }] },
-      { id: 2, host_id: 'd2', title: 'Sunday trek', emoji: '🥾', hobby_name: 'Trekking', starts_at: new Date(Date.now() + 5 * 864e5).toISOString(),
+                 { user_id: 'd3', status: 'going', share: 1000, split_value: null }, { user_id: 'd4', status: 'invited', share: 0, split_value: null }] }),
+      plan({ id: 2, host_id: 'd2', title: 'Sunday trek', emoji: '🥾', hobby_name: 'Trekking', starts_at: new Date(Date.now() + 5 * 864e5).toISOString(),
         duration_min: 300, place: 'Sinhagad', total_cost: 0, split_mode: 'equal', paid_by: 'd2', finalized: false, cancelled: false,
-        people: [{ user_id: 'd2', status: 'going', share: 0, split_value: null }, { user_id: ME, status: 'invited', share: 0, split_value: null }] },
+        people: [{ user_id: 'd2', status: 'going', share: 0, split_value: null }, { user_id: ME, status: 'invited', share: 0, split_value: null }] }),
     ],
     balances: [{ user_id: 'd3', amount: 800 }, { user_id: 'd2', amount: -450 }],
     settlements: [],
     duels: [{ id: 1, challenger: 'd2', opponent: 'd3', stake: 100, days: 3, start_day: today, end_day: addDays(today, 2), status: 'active', winner: null, c_ratio: null, o_ratio: null }],
     quest: { week_start: today, title: 'Squad clean days: everyone within allowance 5 days this week', kind: 'clean_days', target: 20, progress: 13 },
-    cravings_today: 1,
+    cravings_today: 1, games_today: 1,
+    daily: { kind: 'session', title: 'Tick off a routine session today', progress: 0, goal: 1, ready: false, claimed: false },
     notifications: [{ id: 1, at: iso(300), kind: 'invite', text: 'Rohan invited you to Sunday trek', data: {}, read: false }],
   };
 }
@@ -134,8 +154,24 @@ export function makeDemo(): Api & { reset(): void } {
         const l = s.logs_today.find((x) => x.id === args.p_id);
         if (l) { meRow().today_smoked -= l.qty; s.logs_today = s.logs_today.filter((x) => x !== l); }
       } else if (fn === 'bo_craving') {
-        s.cravings_today += 1; s.xp += 20; s.xp_today += 20; meRow().xp += 20;
-        return 20 as T;
+        s.cravings_today += 1; if (args.p_game) s.games_today += 1;
+        const xp = (args.p_game ? 10 : 0) + (args.p_beaten ? 10 : 0);
+        s.xp += xp; s.xp_today += xp; meRow().xp += xp;
+        return xp as T;
+      } else if (fn === 'bo_session_done') {
+        const a = s.activities.find((x) => x.id === args.p_aid);
+        if (a && !a.done_today.includes(ME)) { a.done_today.push(ME); a.my_done.unshift(s.today); a.streak += 1; s.xp += 15; s.xp_today += 15; meRow().xp += 15;
+          s.daily.progress = 1; s.daily.ready = true; return 15 as T; }
+        return 0 as T;
+      } else if (fn === 'bo_undo_session') {
+        const a = s.activities.find((x) => x.id === args.p_aid);
+        if (a) { a.done_today = a.done_today.filter((u) => u !== ME); a.my_done = a.my_done.filter((d) => d !== s.today); a.streak = Math.max(0, a.streak - 1); }
+      } else if (fn === 'bo_skip_session') {
+        const a = s.activities.find((x) => x.id === args.p_aid);
+        if (a) a.my_skips = args.p_skip ? [...a.my_skips, String(args.p_day)] : a.my_skips.filter((d) => d !== args.p_day);
+      } else if (fn === 'bo_claim_daily') {
+        if (s.daily.ready && !s.daily.claimed) { s.daily.claimed = true; s.xp += 25; s.xp_today += 25; meRow().xp += 25; return 25 as T; }
+        throw new Error('not done yet');
       } else if (fn === 'bo_add_expense') {
         const amt = Number(args.p_amount);
         s.year_spend += amt; s.calc.spend_cut += amt / 365 / s.year.price;

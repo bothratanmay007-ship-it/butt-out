@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import confetti from 'canvas-confetti';
 import type { Session } from '@supabase/supabase-js';
-import { AppCtx, type Tab } from './ctx';
+import { AppCtx, type Tab, type PlansSeg, type Game } from './ctx';
 import { live, makeDemo, sb, getSession, type Api } from './api';
 import { BADGES, level, half, inr, play, setSound, timeAgo, type State, type Gate } from './lib';
 import { AppIcon, Phoenix, Icons, Sheet, Count, EMOJIS } from './ui';
 import Today from './screens/Today';
 import Squad from './screens/Squad';
-import Hobbies from './screens/Hobbies';
+import Play from './screens/Play';
 import Plans from './screens/Plans';
 import Me from './screens/Me';
 import Craving from './Craving';
@@ -33,7 +33,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today');
   const [toastMsg, setToastMsg] = useState<{ text: string; undo?: () => void; id: number } | null>(null);
   const [bell, setBell] = useState(false);
-  const [craving, setCraving] = useState(false);
+  const [craving, setCraving] = useState<{ game?: Game; practice?: boolean } | null>(null);
+  const [plansSeg, setPlansSeg] = useState<PlansSeg>('plans');
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [tourData, setTourData] = useState<State | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
@@ -150,18 +151,18 @@ export default function App() {
   const unread = s.notifications.filter((n) => !n.read);
   const screens: Record<Tab, ReactElement> = {
     today: <Today onBell={() => { setBell(true); if (unread.length) void act('bo_mark_read'); }} />,
-    squad: <Squad />, hobbies: <Hobbies />, plans: <Plans />, me: <Me />,
+    squad: <Squad />, play: <Play />, plans: <Plans />, me: <Me />,
   };
 
   return (
-    <AppCtx.Provider value={{ s, api, tab, setTab, act, toast, who, openCraving: () => setCraving(true), startTour, refresh: load }}>
+    <AppCtx.Provider value={{ s, api, tab, setTab, act, toast, who, openCraving: (game?: Game, practice?: boolean) => setCraving({ game, practice }), plansSeg, setPlansSeg, startTour, refresh: load }}>
       <div className="app">
         {(DEMO_URL || touring) && <div className="demo-band">{touring ? 'Tour · sample data, nothing here is saved' : 'Demo · sample data'}</div>}
         {screens[tab]}
       </div>
       <div className="tabbar">
         <nav>
-          {(['today', 'squad', 'hobbies', 'plans', 'me'] as Tab[]).map((t) => (
+          {(['today', 'squad', 'play', 'plans', 'me'] as Tab[]).map((t) => (
             <button key={t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); window.scrollTo({ top: 0 }); play('tap'); }} aria-label={t}>
               {Icons[t]}<span>{t[0].toUpperCase() + t.slice(1)}</span>
             </button>
@@ -183,7 +184,8 @@ export default function App() {
             {s.notifications.map((n) => (
               <button key={n.id} style={{ width: '100%', textAlign: 'left' }} onClick={() => {
                 setBell(false);
-                setTab(n.kind === 'duel' ? 'squad' : n.kind === 'renewal' ? 'hobbies' : n.kind === 'invite' || n.kind === 'accept' || n.kind === 'settle' || n.kind === 'cancel' ? 'plans' : 'today');
+                if (n.kind === 'renewal' || n.kind === 'settle') setPlansSeg('hobbies'); else setPlansSeg('plans');
+                setTab(n.kind === 'duel' ? 'play' : ['invite', 'accept', 'settle', 'cancel', 'renewal'].includes(n.kind) ? 'plans' : 'today');
               }}>
                 <div className="grow"><div className={n.read ? '' : 't'}>{n.text}</div><div className="s">{timeAgo(n.at)}</div></div>
                 {!n.read && <span className="pill fire">new</span>}
@@ -193,9 +195,9 @@ export default function App() {
         </Sheet>
       )}
 
-      {craving && <Craving onClose={() => setCraving(false)} />}
+      {craving && <Craving game={craving.game} practice={craving.practice} onClose={() => setCraving(null)} />}
       {moments[0] && <MomentView m={moments[0]} next={() => setMoments((q) => q.slice(1))} price={s.year.price} />}
-      {touring && <Tour step={tourStep!} setStep={setTourStep} setTab={setTab} onEnd={endTour} />}
+      {touring && <Tour step={tourStep!} setStep={setTourStep} setTab={setTab} setSeg={setPlansSeg} onEnd={endTour} />}
     </AppCtx.Provider>
   );
 }

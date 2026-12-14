@@ -13,7 +13,12 @@ export type Activity = {
   id: number; host_id: string; title: string; emoji: string; hobby_name: string; starts_at: string; duration_min: number;
   place: string | null; total_cost: number; split_mode: 'equal' | 'exact' | 'percent' | 'shares'; paid_by: string;
   finalized: boolean; cancelled: boolean; people: Person[];
+  repeat_freq: 'none' | 'daily' | 'weekly' | 'monthly'; repeat_interval: number; repeat_days: number[];
+  repeat_until: string | null; repeat_count: number | null;
+  next_date: string | null; today_session: boolean; yesterday_session: boolean; upcoming: string[];
+  my_done: string[]; my_skips: string[]; done_today: string[]; streak: number; sessions_done: number;
 };
+export type Daily = { kind: string; title: string; progress: number; goal: number; ready: boolean; claimed: boolean };
 export type Sub = {
   id: number; hobby_id: number; title: string; amount: number; period: 'month' | 'year'; started_on: string; period_end: string;
   decision: 'pending' | 'continue' | 'stop'; status: 'active' | 'ended';
@@ -43,7 +48,7 @@ export type State = {
   settlements: { id: number; from_user: string; to_user: string; amount: number; created_at: string; confirmed: boolean }[];
   duels: Duel[];
   quest: { week_start: string; title: string; kind: string; target: number; progress: number } | null;
-  cravings_today: number; notifications: Notif[];
+  cravings_today: number; games_today: number; daily: Daily; notifications: Notif[];
 };
 export type Gate = { member: false; today: string; has_members: boolean };
 
@@ -84,7 +89,7 @@ export const BADGES: Record<string, { label: string; icon: string; how: string }
 export const XP_REASONS: Record<string, string> = {
   under: 'Under allowance', over: 'Over allowance', clean_day: 'Clean day', streak: 'Streak bonus', new_hobby: 'New hobby',
   game: 'Mini-game', craving: 'Beat a craving', activity: 'Group plan', badge: 'Badge', duel_win: 'Duel won',
-  duel_loss: 'Duel lost', quest: 'Weekly quest',
+  duel_loss: 'Duel lost', quest: 'Weekly quest', session: 'Routine session', habit_streak: 'Routine streak', daily: 'Daily challenge',
 };
 
 export function timeAgo(iso: string, now = Date.now()) {
@@ -129,4 +134,22 @@ export function play(kind: 'tap' | 'coin' | 'level' | 'low' | 'win') {
     if (kind === 'level') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.32, 'triangle', 0.09));
   } catch { /* audio unavailable */ }
   try { navigator.vibrate?.(kind === 'low' ? [40, 40, 40] : 18); } catch { /* no vibration */ }
+}
+
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const ord = (n: number) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+export function repeatText(a: Pick<Activity, 'repeat_freq' | 'repeat_interval' | 'repeat_days' | 'repeat_until' | 'repeat_count' | 'starts_at'>) {
+  const t = clock(a.starts_at);
+  const n = a.repeat_interval || 1;
+  const start = new Date(new Date(a.starts_at).getTime() + 5.5 * 3600e3);
+  let base = '';
+  if (a.repeat_freq === 'none') return `${dayLabel(a.starts_at)} · ${t}`;
+  if (a.repeat_freq === 'daily') base = n === 1 ? 'Every day' : `Every ${n} days`;
+  if (a.repeat_freq === 'weekly') {
+    const days = (a.repeat_days?.length ? a.repeat_days : [((start.getUTCDay() + 6) % 7) + 1]).map((d) => WEEKDAYS[d - 1]);
+    base = `${n === 1 ? 'Every' : `Every ${n} weeks on`} ${days.length === 7 ? 'day' : days.join(', ')}`;
+  }
+  if (a.repeat_freq === 'monthly') base = `${n === 1 ? 'Monthly' : `Every ${n} months`} on the ${ord(start.getUTCDate())}`;
+  const end = a.repeat_until ? ` · until ${dateOnly(a.repeat_until)}` : a.repeat_count ? ` · ${a.repeat_count} times` : '';
+  return `${base} · ${t}${end}`;
 }

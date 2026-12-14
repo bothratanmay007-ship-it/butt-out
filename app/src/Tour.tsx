@@ -1,28 +1,29 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import type { Tab } from './ctx';
+import type { Tab, PlansSeg } from './ctx';
 import { Phoenix } from './ui';
 
-export type Step = { tab: Tab; target?: string; title: string; text: string; action?: 'loghalf' };
+export type Step = { tab: Tab; seg?: PlansSeg; target?: string; title: string; text: string; action?: 'loghalf' };
 export const STEPS: Step[] = [
-  { tab: 'today', title: 'Welcome to BO', text: 'A 60-second tour on sample data, so nothing you tap here counts. Your real numbers start right after.' },
+  { tab: 'today', title: 'Welcome to BO', text: 'A one-minute tour on sample data, so nothing you tap here counts. Your real numbers start right after.' },
   { tab: 'today', target: 'ring', title: 'Today’s allowance', text: 'This ring shows how many you can have today. It’s set at midnight from your baseline, your hobby spending and last week.' },
   { tab: 'today', target: 'log', title: 'Log every one', text: 'Tap +1 or +½ each time. Honest logging is the whole game. You get 5 seconds to undo.' },
   { tab: 'today', target: 'loghalf', title: 'Try it', text: 'Tap +½ now. Practice only, it won’t count.', action: 'loghalf' },
   { tab: 'today', target: 'why', title: 'See the maths', text: 'Any day, tap here to see exactly how today’s number was worked out.' },
-  { tab: 'today', target: 'stats', title: 'Streaks and money', text: 'Days within allowance build your 🔥 streak. “Not burned” is what your old self would have smoked, minus what you did.' },
+  { tab: 'today', target: 'sessions', title: 'Your routines', text: 'Habits you’ve planned show up here on their days. Tap Done after each one: +15 XP and a streak.' },
   { tab: 'today', target: 'craving', title: 'When a craving hits', text: 'Open this, play a one-minute game, then decide. Beating it earns XP.' },
-  { tab: 'squad', target: 'quest', title: 'Weekly quest', text: 'One target for the whole squad. Hit it and everyone gets +150 XP.' },
-  { tab: 'squad', target: 'board', title: 'Leaderboard', text: 'Ranked by XP. Smoking under your allowance earns the most. Tap a friend to challenge them to a duel.' },
-  { tab: 'hobbies', target: 'pool', title: 'Your cig money is a pool', text: 'Spend it on NEW hobbies and your allowance drops. ₹4,000 at ₹28 a cig cuts about 0.39 a day, from that day on.' },
-  { tab: 'hobbies', target: 'spend', title: 'Log a hobby spend', text: 'One-time buys or monthly and yearly subscriptions. You’ll get a reminder 5 days before each renewal.' },
-  { tab: 'plans', target: 'newplan', title: 'Plan things together', text: 'Invite friends and split the cost like Splitwise. Plans you accept appear in your calendar.' },
-  { tab: 'plans', target: 'balances', title: 'Who owes whom', text: 'Shares from plans and settle-ups, all in one place.' },
+  { tab: 'play', target: 'daily', title: 'Daily challenge', text: 'A new one every day for the whole squad. Finish it, claim +25 XP.' },
+  { tab: 'play', target: 'quest', title: 'Weekly quest', text: 'One target for the whole squad. Hit it and everyone gets +150 XP.' },
+  { tab: 'play', target: 'games', title: 'Games and duels', text: 'Quick games for XP, and duels: stake XP on who smokes less over 1, 3 or 7 days.' },
+  { tab: 'squad', target: 'board', title: 'Leaderboard', text: 'Ranked by XP, live. Smoking under your allowance earns the most.' },
+  { tab: 'plans', seg: 'plans', target: 'newplan', title: 'Plan like a calendar', text: 'One-off or repeating: daily, weekly on chosen days, monthly. Pick who’s in. It lands in everyone’s calendar.' },
+  { tab: 'plans', seg: 'hobbies', target: 'pool', title: 'Your cig money is a pool', text: 'Spend it on NEW hobbies and your allowance drops. ₹4,000 at ₹28 a cig cuts about 0.39 a day, from that day on.' },
+  { tab: 'plans', seg: 'hobbies', target: 'spend', title: 'Log a hobby spend', text: 'One-time buys or subscriptions. Shared costs split like Splitwise, with balances right below.' },
   { tab: 'me', target: 'setup', title: 'Log without opening the app', text: 'Set up the “Water” shortcut: double-tap the back of your iPhone, pick 1 glass or ½ glass. Looks like a water tracker to anyone else.' },
   { tab: 'today', title: 'You’re set', text: 'Your real numbers start now. Replay this tour any time from Me.' },
 ];
 
-export default function Tour({ step, setStep, setTab, onEnd }: {
-  step: number; setStep: (n: number) => void; setTab: (t: Tab) => void; onEnd: () => void;
+export default function Tour({ step, setStep, setTab, setSeg, onEnd }: {
+  step: number; setStep: (n: number) => void; setTab: (t: Tab) => void; setSeg: (s: PlansSeg) => void; onEnd: () => void;
 }) {
   const st = STEPS[step];
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -35,6 +36,7 @@ export default function Tour({ step, setStep, setTab, onEnd }: {
 
   useEffect(() => {
     setTab(st.tab);
+    if (st.seg) setSeg(st.seg);
     setRect(null);
     const t1 = setTimeout(() => {
       const el = st.target ? document.querySelector(`[data-tour="${st.target}"]`) : null;
@@ -42,7 +44,7 @@ export default function Tour({ step, setStep, setTab, onEnd }: {
     }, 80);
     const t2 = setTimeout(measure, 520);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [step, st.tab, st.target, setTab, measure]);
+  }, [step, st.tab, st.seg, st.target, setTab, setSeg, measure]);
 
   useLayoutEffect(() => {
     window.addEventListener('resize', measure);

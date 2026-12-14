@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { useApp } from './ctx';
+import { useApp, type Game } from './ctx';
 import { play } from './lib';
 
-type G = null | 'breathe' | 'react' | 'memory';
+type G = null | Game;
 
-export default function Craving({ onClose }: { onClose: () => void }) {
-  const { act } = useApp();
+export default function Craving({ onClose, game: startGame, practice }: { onClose: () => void; game?: Game; practice?: boolean }) {
+  const { act, toast } = useApp();
   const [left, setLeft] = useState(180);
-  const [game, setGame] = useState<G>(null);
+  const [game, setGame] = useState<G>(startGame ?? null);
   const [played, setPlayed] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   useEffect(() => { const t = setInterval(() => setLeft((v) => Math.max(0, v - 1)), 1000); return () => clearInterval(t); }, []);
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+
+  async function finishGame(name: string) {
+    if (!practice) { setPlayed(name); setGame(null); return; }
+    const xp = await act<number>('bo_craving', { p_beaten: false, p_game: name });
+    play(Number(xp) > 0 ? 'coin' : 'tap');
+    toast(Number(xp) > 0 ? `+${xp} XP` : 'Played · today’s game XP is used up');
+    onClose();
+  }
 
   async function finish(beaten: boolean) {
     const xp = await act<number>('bo_craving', { p_beaten: beaten, p_game: played });
@@ -28,7 +36,7 @@ export default function Craving({ onClose }: { onClose: () => void }) {
   return (
     <div className="game" role="dialog" aria-label="Craving mode">
       <div className="row between"><button className="btn sm" onClick={onClose}>Close</button>
-        <span className="pill fire" aria-live="polite">{mm}</span></div>
+        {!practice && <span className="pill fire" aria-live="polite">{mm}</span>}</div>
       {!game && !played && (
         <div style={{ marginTop: 20 }}>
           <h1 style={{ fontSize: 30, margin: '0 0 6px' }}>Ride it out</h1>
@@ -41,9 +49,9 @@ export default function Craving({ onClose }: { onClose: () => void }) {
           <button className="btn ghost block" style={{ marginTop: 18 }} onClick={() => setPlayed('none')}>Skip the game</button>
         </div>
       )}
-      {game === 'breathe' && <Breathe onDone={() => { setPlayed('breathe'); setGame(null); }} />}
-      {game === 'react' && <Reflex onDone={() => { setPlayed('reflex'); setGame(null); }} />}
-      {game === 'memory' && <Memory onDone={() => { setPlayed('memory'); setGame(null); }} />}
+      {game === 'breathe' && <Breathe onDone={() => finishGame('breathe')} />}
+      {game === 'react' && <Reflex onDone={() => finishGame('reflex')} />}
+      {game === 'memory' && <Memory onDone={() => finishGame('memory')} />}
       {!game && played && (
         <div style={{ marginTop: 'auto', marginBottom: 'auto', textAlign: 'center' }}>
           <h1 style={{ fontSize: 30 }}>Still want one?</h1>

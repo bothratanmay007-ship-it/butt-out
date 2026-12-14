@@ -20,6 +20,12 @@ export default function Me() {
   const [guide, setGuide] = useState<null | 'ios' | 'android' | 'cal'>(null);
   const [pushState, setPushState] = useState<string>(() => ('Notification' in window ? Notification.permission : 'unsupported'));
   const lv = level(s.xp);
+  const [theme, setThemeState] = useState<string>(() => { try { return localStorage.getItem('bo_theme') || 'dark'; } catch { return 'dark'; } });
+  function setTheme(t: string) {
+    setThemeState(t);
+    try { localStorage.setItem('bo_theme', t); } catch { /* private mode */ }
+    if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  }
   const me = s.members.find((m) => m.id === s.me.id);
 
   useEffect(() => {
@@ -97,6 +103,10 @@ export default function Me() {
         <div className="list">
           <div><div className="grow"><div className="t">Notifications</div><div className="s">Invites, accepts, settle-up only</div></div>
             {pushState === 'granted' ? <span className="pill good">On</span> : <button className="btn sm fire" onClick={enablePush}>Turn on</button>}</div>
+          <div style={{ flexWrap: 'wrap' }}><div className="grow"><div className="t">Appearance</div><div className="s">This phone only</div></div>
+            <div className="seg" style={{ margin: 0, width: 200 }}>
+              {['dark', 'light', 'auto'].map((t) => <button key={t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t === 'auto' ? 'Auto' : t[0].toUpperCase() + t.slice(1)}</button>)}
+            </div></div>
           <div><div className="grow"><div className="t">Sounds</div><div className="s">Coins, level-ups, fanfare</div></div>
             <button className={'btn sm' + (s.me.sound ? ' fire' : '')} onClick={() => { setSound(!s.me.sound); void act('bo_update_profile', { p_name: null, p_avatar: null, p_sound: !s.me.sound, p_goal_name: s.me.goal_name, p_goal_amount: s.me.goal_amount }); }}>{s.me.sound ? 'On' : 'Off'}</button></div>
           <div><div className="grow"><div className="t">Invite link</div><div className="s">Anyone with it can join the squad</div></div>

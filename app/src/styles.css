@@ -18,6 +18,8 @@
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
+:root[data-theme=dark] { color-scheme: dark; }
+:root[data-theme=light] { color-scheme: light; }
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.4; overflow-x: hidden; overscroll-behavior-y: none; }
@@ -133,7 +135,7 @@ input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); }
 .count { font-variant-numeric: tabular-nums; }
 
 /* Tour */
-.tour-hole { position: fixed; z-index: 90; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(0,0,0,.68); transition: all .35s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+.tour-hole { position: fixed; z-index: 90; border-radius: 18px; box-shadow: 0 0 0 3px #ff6a1a, 0 0 22px 6px rgba(255,106,26,.45), 0 0 0 9999px rgba(0,0,0,.74); transition: all .35s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
 .tour-card { position: fixed; z-index: 91; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: var(--card); color: var(--ink); border-radius: 18px; padding: 16px 16px 12px; box-shadow: 0 20px 50px rgba(0,0,0,.35); transition: top .35s cubic-bezier(.2,.8,.2,1); }
 .tour-card .arrow { position: absolute; width: 18px; height: 18px; background: var(--card); transform: rotate(45deg); border-radius: 3px; }
 .tour-card h3 { margin: 0 0 4px; font-size: 18px; }
@@ -170,3 +172,20 @@ input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); }
 a.btn { text-decoration: none; color: inherit; }
 a.btn.fire { color: #fff; }
 .mem button:not(.up) { background: linear-gradient(135deg, color-mix(in srgb, var(--fire2) 30%, var(--card)), color-mix(in srgb, var(--rose) 22%, var(--card))); }
+
+.rank { width: 22px; color: var(--ink2); }
+.rank.r1 { color: #ffb21a; } .rank.r2 { color: #c0c4cc; } .rank.r3 { color: #e08a4a; }
+.games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.game-tile { background: var(--card); border-radius: 18px; padding: 16px 8px; display: grid; justify-items: center; gap: 4px; text-align: center; transition: transform .12s; }
+.game-tile:active { transform: scale(.96); }
+.game-tile .gi { font-size: 34px; line-height: 1.1; }
+.play-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--fire) 22%, var(--card)), var(--card) 70%); }
+.dates { display: flex; flex-wrap: wrap; gap: 6px; }
+.date { font-size: 12px; font-weight: 650; padding: 4px 9px; border-radius: 99px; background: var(--card2); }
+.date.today { background: color-mix(in srgb, var(--fire) 18%, transparent); color: var(--fire); }
+.date.done { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.date.skipped { text-decoration: line-through; opacity: .5; }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.weekdays button { aspect-ratio: 1; border-radius: 50%; background: var(--card2); font-weight: 700; font-size: 14px; }
+.weekdays button.on { background: var(--fire); color: #fff; }
+.btn.good-btn { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
