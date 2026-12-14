@@ -67,22 +67,32 @@ export default function Squad() {
         </>
       )}
       {why && (
-        <Sheet title="Squad score" onClose={() => setWhy(false)}>
-          <p className="small" style={{ marginTop: -4 }}>The board ranks by what reflects quitting, so nobody gets ahead by setting things up or replaying games.</p>
-          <div className="card" style={{ background: 'var(--card2)' }}><b>Counts</b>
+        <Sheet title="How points work" onClose={() => setWhy(false)}>
+          <p className="small" style={{ marginTop: -4 }}>Built so the same effort scores the same for everyone, whether you started at 5 a day or 25, and so points come from showing up every day, not from tapping more.</p>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Every day (the big one)</b>
             <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
-              <li>Days under your allowance, clean days, zero days, streaks</li>
-              <li>Beating a craving and playing a game: once a day each</li>
-              <li>Routines done, daily challenge, weekly quest, duels</li>
-              <li>Behaviour badges: First Clean Day, Zero Day, streaks, Halfway, ₹10k Not Burned, Craving Crusher</li>
-              <li>A late joiner’s head start: the squad’s average score when they joined</li>
+              <li>Under your allowance: up to <b>+100</b>, by the share you didn’t smoke. Half your allowance left = +50. A zero day = +100.</li>
+              <li>Within your allowance: <b>+20</b> clean-day bonus.</li>
+              <li>Over: down to <b>−100</b>, by how far over you went.</li>
+              <li>Streaks of clean days: +30 at 3, +100 at 7, +500 at 30, +2,000 at 100.</li>
             </ul></div>
-          <div className="card" style={{ background: 'var(--card2)' }}><b>Doesn’t count</b>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Once a day, max</b>
             <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
-              <li>Setting or moving your quit date</li>
-              <li>Adding new hobbies, and the New Hobby / Renaissance badges</li>
+              <li>Beat a craving +10 · play a game +10 · daily challenge +25</li>
+              <li>Routines +15 each, up to 2 a day · a one-off plan +40</li>
+              <li>Routine streak bonus: +50 once a week, +200 once a month</li>
             </ul></div>
-          <p className="small muted">Those still add to your own XP and level, shown in small under each score.</p>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Together</b>
+            <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
+              <li>Weekly squad quest +150 each · duels: winner takes the stake from the loser</li>
+              <li>Late joiners start with the squad’s average score, so nobody starts behind</li>
+            </ul></div>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Counts for your level, not the leaderboard</b>
+            <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
+              <li>Setting your quit date (+50), pulling it in (+25), pushing it back (−100)</li>
+              <li>New hobbies (+25 each), and the New Hobby / Renaissance badges</li>
+            </ul></div>
+          <p className="small muted">Everything rests on honest logging. Days you didn’t log score nothing until you confirm them.</p>
         </Sheet>
       )}
 

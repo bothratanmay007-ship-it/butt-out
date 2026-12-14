@@ -112,8 +112,8 @@ export default function Plans() {
         </div>
         {num(a.total_cost) > 0 && a.repeat_freq === 'none' && <div className="small muted" style={{ marginBottom: 10 }}>{goingN} going · split {a.split_mode === 'equal' ? 'equally' : `by ${a.split_mode}`} · {who(a.paid_by)?.name} pays; shares count as each person’s hobby spend on the day</div>}
         {m?.status === 'going' && (a.today_session || a.yesterday_session) && (
-          a.my_done.length > 0 ? <div className="pill good" style={{ marginBottom: 10 }}>Done ✓ · +40 XP</div>
-            : <button className="btn fire block" style={{ marginBottom: 10 }} onClick={() => done(a, a.today_session ? s.today : addDays(s.today, -1))}>We did it · +40 XP</button>
+          a.my_done.length > 0 ? <div className="pill good" style={{ marginBottom: 10 }}>Done ✓</div>
+            : <button className="btn fire block" style={{ marginBottom: 10 }} onClick={() => done(a, a.today_session ? s.today : addDays(s.today, -1))}>We did it</button>
         )}
         {!a.finalized && (
           <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -153,7 +153,7 @@ export default function Plans() {
                   return (
                     <div key={a.id}>
                       <span style={{ fontSize: 24 }}>{a.emoji}</span>
-                      <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)} · {a.repeat_freq === 'none' ? '+40 XP' : '+15 XP'}{a.streak ? ` · ${a.streak}🔥 streak` : ''}{others.length ? <> · done: {others.map((u) => <Av key={u} v={who(u)?.avatar} size={16} />)}</> : null}</div></div>
+                      <div className="grow"><div className="t">{a.title}</div><div className="s">{clock(a.starts_at)} · {a.repeat_freq === 'none' ? 'plan' : 'routine'}{a.streak ? ` · ${a.streak}🔥 streak` : ''}{others.length ? <> · done: {others.map((u) => <Av key={u} v={who(u)?.avatar} size={16} />)}</> : null}</div></div>
                       {isDone ? <button className="btn sm good-btn" onClick={() => act('bo_undo_session', { p_aid: a.id, p_day: s.today }, 'Unticked')}>Done ✓</button>
                         : <button className="btn sm fire" onClick={() => done(a, s.today)}>Done</button>}
                     </div>

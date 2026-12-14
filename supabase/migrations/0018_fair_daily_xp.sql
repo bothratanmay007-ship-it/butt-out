@@ -1,0 +1,2 @@
+-- Daily XP by share of allowance (under up to +100, over down to -100, clean +20, streaks unchanged).
+-- One-off plan XP once/day; routine streak bonuses once/week (7) and once/month (30) across routines. Applied via MCP.
