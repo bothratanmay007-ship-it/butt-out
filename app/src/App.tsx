@@ -205,7 +205,7 @@ function MomentView({ m, next, price }: { m: Moment; next: () => void; price: nu
   return (
     <div className="moment" onClick={next} role="dialog" aria-label="Celebration">
       <div className="inner">
-        <div className="phoenix-fly"><Phoenix size={120} /></div>
+        <div className="phoenix-fly"><Phoenix size={120} onDark /></div>
         {m.kind === 'close' && (Number(d.over) === 0 ? (
           <>
             <h1>Yesterday: within allowance</h1>

@@ -1,24 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-export const PHOENIX = {
-  body: 'M50 31 C58 38 59 52 50 63 C41 52 42 38 50 31 Z',
-  left: 'M47 47 C37 45 25 37 15 21 C22 25 27 26 31 26 C26 22 23 16 23 9 C30 18 35 23 40 26 C37 21 37 15 39 10 C44 21 47 32 48 41 Z',
-  right: 'M53 47 C63 45 75 37 85 21 C78 25 73 26 69 26 C74 22 77 16 77 9 C70 18 65 23 60 26 C63 21 63 15 61 10 C56 21 53 32 52 41 Z',
-  head: 'M50 23 C53.5 23 56 25.5 56 29 C56 32.5 53.5 35 50 35 C46.5 35 44 32.5 44 29 C44 25.5 46.5 23 50 23 Z M50 24 C49 19 50.5 15 53 12 C52.5 16 53.5 19 55 21 Z',
-  tail: 'M50 58 C57 66 61 77 59 91 C56 83 53 79 50.5 77 C51.5 82 51 87 50 93 C49 87 48.5 82 49.5 77 C47 79 44 83 41 91 C39 77 43 66 50 58 Z',
-};
+const SUN_RAYS = [[50, 33, 50, 23], [27, 44, 20, 37], [73, 44, 80, 37], [18, 58, 10, 56], [82, 58, 90, 56]];
 
-export function Phoenix({ size = 64, mono, className }: { size?: number; mono?: string; className?: string }) {
-  const id = 'pg' + size + (mono ?? '');
+// Sunrise mark (in-app logo). onDark draws the horizon in white.
+export function Phoenix({ size = 64, onDark, className }: { size?: number; onDark?: boolean; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#ff2d55" /><stop offset=".55" stopColor="#ff6a1a" /><stop offset="1" stopColor="#ffb21a" />
-        </linearGradient>
-      </defs>
-      <g fill={mono ?? `url(#${id})`}>
-        <path d={PHOENIX.left} /><path d={PHOENIX.right} /><path d={PHOENIX.body} /><path d={PHOENIX.head} /><path d={PHOENIX.tail} />
+      <path d="M24 68 A26 26 0 0 1 76 68 Z" fill="#ff6a1a" />
+      <rect x="14" y="70" width="72" height="7" rx="3.5" fill={onDark ? '#fff' : 'var(--ink)'} />
+      <g stroke="#ff6a1a" strokeWidth="6" strokeLinecap="round">
+        {SUN_RAYS.map(([a, b, c, d], i) => <line key={i} x1={a} y1={b} x2={c} y2={d} />)}
       </g>
     </svg>
   );
@@ -27,14 +18,11 @@ export function Phoenix({ size = 64, mono, className }: { size?: number; mono?: 
 export function AppIcon({ size = 88 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ borderRadius: size * 0.225, display: 'block' }}>
-      <defs>
-        <linearGradient id="ai" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffb21a" /><stop offset=".5" stopColor="#ff6a1a" /><stop offset="1" stopColor="#ff2d55" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="100" fill="url(#ai)" />
-      <g fill="#fff" transform="translate(50 52) scale(.78) translate(-50 -52)">
-        <path d={PHOENIX.left} /><path d={PHOENIX.right} /><path d={PHOENIX.body} /><path d={PHOENIX.head} /><path d={PHOENIX.tail} />
+      <rect width="100" height="100" fill="#fff1dc" />
+      <path d="M24 68 A26 26 0 0 1 76 68 Z" fill="#ff6a1a" />
+      <rect x="14" y="70" width="72" height="7" rx="3.5" fill="#1c1c1e" />
+      <g stroke="#ff6a1a" strokeWidth="6" strokeLinecap="round">
+        {SUN_RAYS.map(([a, b, c, d], i) => <line key={i} x1={a} y1={b} x2={c} y2={d} />)}
       </g>
     </svg>
   );
