@@ -141,7 +141,7 @@ export default function AddForm({ initial = 'plan', onClose }: { initial?: AddKi
         p_repeat_until: rep.until, p_repeat_count: rep.count,
         p_description: desc, p_all_day: allDay, p_attachments: files,
       }, invited.length ? `Saved · ${invited.length} guest${invited.length > 1 ? 's' : ''} invited` : 'Saved');
-      if (ok !== undefined) onClose();
+      if (ok !== undefined) { play('win'); onClose(); }
       return;
     }
     const h = hobby ? hobby.id : await act<number>('bo_add_hobby_new', { p_name: newName.trim(), p_emoji: emoji, p_declared: declared });

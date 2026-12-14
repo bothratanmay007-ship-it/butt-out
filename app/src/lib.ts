@@ -118,32 +118,107 @@ export const dateOnly = (d: string) =>
 export const daysBetween = (a: string, b: string) =>
   Math.round((new Date(b + 'T00:00:00Z').getTime() - new Date(a + 'T00:00:00Z').getTime()) / 864e5);
 
-// --- tiny sound kit (WebAudio; no files) ---
+// --- sound + music kit (WebAudio, synthesised; no files) ---
+// Respects the iPhone silent switch (WebAudio is muted when the ringer is off), so it stays discreet.
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
 export let soundOn = true;
-export const setSound = (on: boolean) => { soundOn = on; };
-function tone(f: number, t0: number, dur: number, type: OscillatorType = 'sine', vol = 0.12) {
-  if (!ctx) return;
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(0.0001, ctx.currentTime + t0);
-  g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + t0 + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t0 + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + dur + 0.02);
+export const setSound = (on: boolean) => { soundOn = on; if (!on) music(null); };
+function ac() {
+  ctx = ctx ?? new AudioContext();
+  if (ctx.state === 'suspended') void ctx.resume();
+  if (!master) { master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); }
+  return ctx;
 }
-export function play(kind: 'tap' | 'coin' | 'level' | 'low' | 'win') {
+function tone(f: number, t0: number, dur: number, type: OscillatorType = 'sine', vol = 0.12, to?: GainNode, slideTo?: number) {
+  if (!ctx || !master) return;
+  const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, at);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, at + dur);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.02, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(to ?? master);
+  o.start(at); o.stop(at + dur + 0.05);
+}
+function swell(f: number, dur: number, up: boolean) {
+  if (!ctx || !master) return;
+  const at = ctx.currentTime;
+  [f, f * 1.5, f * 2].forEach((fr, i) => {
+    const o = ctx!.createOscillator(), g = ctx!.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(up ? fr : fr * 1.25, at); o.frequency.linearRampToValueAtTime(up ? fr * 1.25 : fr, at + dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.045 / (i + 1), at + dur * 0.5); g.gain.linearRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(master!); o.start(at); o.stop(at + dur + 0.05);
+  });
+}
+function noise(t0: number, dur: number, vol = 0.05) {
+  if (!ctx || !master) return;
+  const len = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = vol;
+  src.connect(g).connect(master); src.start(ctx.currentTime + t0);
+}
+export type Sfx = 'tap' | 'coin' | 'level' | 'low' | 'win' | 'start' | 'go' | 'fail' | 'hit' | 'flip' | 'match' | 'miss' | 'fanfare' | 'pop' | 'inhale' | 'exhale';
+export function play(kind: Sfx) {
   if (!soundOn) return;
   try {
-    ctx = ctx ?? new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
-    if (kind === 'tap') tone(660, 0, 0.08, 'triangle', 0.08);
-    if (kind === 'coin') { tone(988, 0, 0.08, 'square', 0.05); tone(1319, 0.08, 0.18, 'square', 0.05); }
-    if (kind === 'low') tone(180, 0, 0.25, 'sine', 0.12);
-    if (kind === 'win') [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.2, 'triangle', 0.08));
-    if (kind === 'level') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.32, 'triangle', 0.09));
+    ac();
+    switch (kind) {
+      case 'tap': tone(660, 0, 0.08, 'triangle', 0.08); break;
+      case 'pop': tone(520, 0, 0.06, 'sine', 0.1, undefined, 880); break;
+      case 'coin': tone(988, 0, 0.08, 'square', 0.05); tone(1319, 0.08, 0.18, 'square', 0.05); break;
+      case 'low': tone(180, 0, 0.25, 'sine', 0.12); break;
+      case 'win': [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.2, 'triangle', 0.08)); break;
+      case 'level': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.32, 'triangle', 0.09)); break;
+      case 'start': tone(330, 0, 0.25, 'sine', 0.08, undefined, 990); noise(0, 0.2, 0.025); break;
+      case 'go': tone(1175, 0, 0.12, 'square', 0.07); tone(1568, 0.06, 0.16, 'square', 0.05); break;
+      case 'fail': tone(140, 0, 0.22, 'sawtooth', 0.06, undefined, 90); break;
+      case 'hit': tone(880, 0, 0.07, 'triangle', 0.09); tone(1320, 0.05, 0.12, 'triangle', 0.07); break;
+      case 'flip': noise(0, 0.05, 0.05); tone(1400, 0, 0.04, 'triangle', 0.04); break;
+      case 'match': [784, 988, 1319].forEach((f, i) => tone(f, i * 0.06, 0.18, 'triangle', 0.07)); break;
+      case 'miss': tone(392, 0, 0.12, 'sine', 0.07); tone(330, 0.1, 0.16, 'sine', 0.06); break;
+      case 'fanfare': [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.28, 'triangle', 0.09));
+        [1047, 1319, 1568].forEach((f) => tone(f, 0.55, 0.7, 'triangle', 0.06)); noise(0.55, 0.4, 0.02); break;
+      case 'inhale': swell(220, 3.8, true); break;
+      case 'exhale': swell(220, 3.8, false); break;
+    }
   } catch { /* audio unavailable */ }
-  try { navigator.vibrate?.(kind === 'low' ? [40, 40, 40] : 18); } catch { /* no vibration */ }
+  try { navigator.vibrate?.(kind === 'low' || kind === 'fail' ? [40, 40, 40] : 18); } catch { /* no vibration */ }
+}
+
+// Background music for games: 'calm' (soft chord pads) or 'upbeat' (pentatonic arpeggio + bass). music(null) stops it.
+let musicTimer: ReturnType<typeof setInterval> | null = null;
+let musicBus: GainNode | null = null;
+export function music(kind: 'calm' | 'upbeat' | null) {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  if (musicBus && ctx) { const b = musicBus; b.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3); setTimeout(() => b.disconnect(), 1500); musicBus = null; }
+  if (!kind || !soundOn) return;
+  try {
+    const c = ac();
+    musicBus = c.createGain(); musicBus.gain.value = kind === 'calm' ? 0.55 : 0.45; musicBus.connect(master!);
+    const bus = musicBus;
+    const chords = [[220, 261.6, 329.6], [174.6, 220, 261.6], [130.8, 196, 261.6], [196, 246.9, 293.7]]; // Am F C G
+    const penta = [523.3, 587.3, 659.3, 784, 880, 1046.5];
+    let step = 0, next = c.currentTime + 0.05;
+    const beat = kind === 'calm' ? 2.4 : 0.25;
+    const schedule = () => {
+      if (!ctx || musicBus !== bus) return;
+      while (next < ctx.currentTime + 0.6) {
+        const t0 = next - ctx.currentTime;
+        if (kind === 'calm') {
+          chords[step % 4].forEach((f) => tone(f, t0, beat * 1.1, 'sine', 0.03, bus));
+          if (step % 2 === 0) tone(chords[step % 4][2] * 2, t0 + beat / 2, 1.2, 'sine', 0.012, bus);
+        } else {
+          const ch = chords[Math.floor(step / 8) % 4];
+          tone(penta[(step * 3 + Math.floor(step / 8)) % penta.length], t0, 0.18, 'triangle', 0.022, bus);
+          if (step % 4 === 0) tone(ch[0] / 2, t0, 0.32, 'sine', 0.05, bus);
+          if (step % 2 === 1) tone(ch[1] * 2, t0, 0.06, 'square', 0.006, bus);
+        }
+        next += beat; step++;
+      }
+    };
+    schedule(); musicTimer = setInterval(schedule, 200);
+  } catch { /* audio unavailable */ }
 }
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

@@ -31,7 +31,7 @@ export default function HobbyChecks() {
                 : <button className={'btn sm' + (h.flagged_by_me ? ' danger' : '')} onClick={async () => {
                     const r = await act<{ disputed: boolean }>('bo_flag_hobby', { p_hobby: h.id, p_flag: !h.flagged_by_me },
                       h.flagged_by_me ? 'Flag removed' : undefined);
-                    if (r && r.disputed) { play('low'); } load();
+                    if (r && r.disputed) play('low'); else play('tap'); load();
                   }}>{h.flagged_by_me ? 'Undo 🤨' : 'Not new? 🤨'}</button>}
             </div>
           );

@@ -39,7 +39,7 @@ export function VapeCheckinSheet({ yesterday = false, onClose }: { yesterday?: b
       <button className="btn fire block" disabled={bad} onClick={async () => {
         const u = await act<number>('bo_vape_checkin', { p_level: level, p_new: fresh, p_yesterday: yesterday });
         if (u === undefined) return;
-        play('tap'); toast(yesterday ? `Last night saved · ${pct(num(u))} used` : `Checked in · ${pct(num(u))} used`, yesterday ? undefined : () => void act('bo_vape_undo', {}, 'Undone'));
+        play('pop'); toast(yesterday ? `Last night saved · ${pct(num(u))} used` : `Checked in · ${pct(num(u))} used`, yesterday ? undefined : () => void act('bo_vape_undo', {}, 'Undone'));
         onClose();
       }}>Save</button>
     </Sheet>

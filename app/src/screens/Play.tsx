@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
-import { level, num, dateOnly, type Member } from '../lib';
+import { level, num, dateOnly, type Member, play } from '../lib';
 
 export function DuelForm({ opponent, onDone }: { opponent?: Member; onDone: () => void }) {
   const { s, act } = useApp();
@@ -22,7 +22,7 @@ export function DuelForm({ opponent, onDone }: { opponent?: Member; onDone: () =
       <div className="field"><span>Length</span><div className="chips">{[1, 3, 7].map((d) => <button key={d} className={'chip' + (days === d ? ' on' : '')} onClick={() => setDays(d)}>{d} day{d > 1 ? 's' : ''}</button>)}</div></div>
       <div className="field"><span>Stake · you have {s.xp.toLocaleString('en-IN')} XP</span><div className="chips">{[50, 100, 250, 500].map((x) => <button key={x} className={'chip' + (stake === x ? ' on' : '')} onClick={() => setStake(x)}>{x} XP</button>)}</div></div>
       <button className="btn fire block" disabled={s.xp < stake || !who}
-        onClick={async () => { const r = await act('bo_duel_create', { p_opponent: who, p_stake: stake, p_days: days }, 'Challenge sent'); if (r !== undefined) onDone(); }}>
+        onClick={async () => { const r = await act('bo_duel_create', { p_opponent: who, p_stake: stake, p_days: days }, 'Challenge sent'); if (r !== undefined) { play('start'); onDone(); } }}>
         {s.xp < stake ? `Need ${stake} XP` : `Challenge for ${stake} XP`}
       </button>
     </div>
@@ -61,7 +61,7 @@ export default function Play() {
           <span className={'pill' + (d.claimed ? ' good' : ' fire')}>{d.claimed ? 'Claimed' : `${d.progress}/${d.goal}`}</span></div>
         <div style={{ fontWeight: 700, fontSize: 18, margin: '6px 0 10px' }}>{d.title}</div>
         <div className="xpbar" style={{ marginBottom: 12 }}><i style={{ width: `${(Math.min(d.progress, d.goal) / Math.max(1, d.goal)) * 100}%` }} /></div>
-        {!d.claimed && <button className="btn fire block" disabled={!d.ready} onClick={() => act('bo_claim_daily', {}, '+25 XP')}>{d.ready ? 'Claim +25 XP' : 'Not done yet'}</button>}
+        {!d.claimed && <button className="btn fire block" disabled={!d.ready} onClick={async () => { const r = await act('bo_claim_daily', {}, '+25 XP'); if (r !== undefined) play('coin'); }}>{d.ready ? 'Claim +25 XP' : 'Not done yet'}</button>}
       </section>
 
       {q && (
@@ -107,7 +107,7 @@ export default function Play() {
                     : x.status === 'done' ? (x.winner ? `${who(x.winner)?.name} won` : 'tie') : 'waiting for an answer'}</div>
                 </div>
                 {x.status === 'pending' && x.opponent === s.me.id && (
-                  <div className="row"><button className="btn sm fire" onClick={() => act('bo_duel_respond', { p_id: x.id, p_accept: true }, 'Duel on! Starts tomorrow')}>Accept</button>
+                  <div className="row"><button className="btn sm fire" onClick={async () => { const r = await act('bo_duel_respond', { p_id: x.id, p_accept: true }, 'Duel on! Starts tomorrow'); if (r !== undefined) play('go'); }}>Accept</button>
                     <button className="btn sm" onClick={() => act('bo_duel_respond', { p_id: x.id, p_accept: false }, 'Declined')}>Decline</button></div>
                 )}
                 {x.status === 'pending' && x.challenger === s.me.id && <button className="btn sm" onClick={() => act('bo_duel_cancel', { p_id: x.id }, 'Withdrawn')}>Withdraw</button>}
