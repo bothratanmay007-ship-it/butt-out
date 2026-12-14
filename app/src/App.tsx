@@ -13,6 +13,7 @@ import Me from './screens/Me';
 import Craving from './Craving';
 import Tour, { STEPS } from './Tour';
 import Stats from './screens/Stats';
+import JoinRequests from './screens/JoinRequests';
 import { analyse, addDays, type Raw } from './insights';
 
 const params = new URLSearchParams(location.search);
@@ -103,6 +104,24 @@ export default function App() {
     setTourStep(null); setTourData(null); setTab('today'); window.scrollTo({ top: 0 });
     if (!DEMO_URL && data?.member && !(data as State).me.tutorial_done) void live.call('bo_tutorial_done', { p_done: true }).then(load);
   }, [data, load]);
+
+  // New version deployed? Reload when the app comes back to the front (home-screen apps often resume without reloading).
+  useEffect(() => {
+    if (DEMO_URL) return;
+    const mine = [...document.scripts].map((x) => x.src).find((x) => /\/assets\/index-[^/]+\.js$/.test(x));
+    if (!mine) return;
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const html = await (await fetch(import.meta.env.BASE_URL + '?v=' + Date.now(), { cache: 'no-store' })).text();
+        const m = /\/assets\/index-[^"']+\.js/.exec(html);
+        if (m && !mine.endsWith(m[0])) location.reload();
+      } catch { /* offline */ }
+    };
+    document.addEventListener('visibilitychange', check);
+    const t = setInterval(check, 10 * 60e3);
+    return () => { document.removeEventListener('visibilitychange', check); clearInterval(t); };
+  }, []);
 
   // Back from Google Calendar sign-in
   useEffect(() => {
@@ -197,6 +216,7 @@ export default function App() {
 
       {bell && (
         <Sheet title="Notifications" onClose={() => setBell(false)}>
+          <JoinRequests />
           <section className="card tight"><div className="list">
             {s.notifications.length === 0 && <div className="muted small">Nothing yet.</div>}
             {s.notifications.map((n) => (

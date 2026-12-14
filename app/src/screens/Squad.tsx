@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import JoinRequests from './JoinRequests';
 import { useApp } from '../ctx';
 import { Sheet, Av } from '../ui';
 import { diffDays } from '../insights';
@@ -12,11 +13,7 @@ export default function Squad() {
   const [pick, setPick] = useState<Member | null>(null);
   const board = [...s.members].sort((a, b) => b.xp - a.xp);
   const link = `${location.origin}${import.meta.env.BASE_URL}?join=${s.invite_code}`;
-  const { api } = useApp();
-  type Req = { user_id: string; name: string; email: string | null; at: string };
-  const [reqs, setReqs] = useState<Req[]>([]);
-  const loadReqs = useCallback(() => { if (s.me.is_admin && !api.demo) void api.call<Req[]>('bo_join_requests').then((r) => setReqs(r ?? [])).catch(() => undefined); }, [api, s.me.is_admin]);
-  useEffect(() => { loadReqs(); }, [loadReqs, s.notifications.length]);
+
 
   async function invite() {
     try {
@@ -30,16 +27,7 @@ export default function Squad() {
       <header className="top"><div><h1>Squad</h1><div className="sub">{s.members.length} in the group</div></div>
         <button className="btn sm fire" onClick={invite} data-tour="invite">Invite</button></header>
 
-      {reqs.map((r) => (
-        <div className="banner" key={r.user_id}>
-          <b>{r.name} wants to join</b>
-          <div className="small muted" style={{ margin: '2px 0 10px' }}>{r.email ?? 'Google account'} · {timeAgo(r.at)} ago</div>
-          <div className="row">
-            <button className="btn sm fire" onClick={async () => { const ok = await act('bo_decide_join', { p_user: r.user_id, p_approve: true }, `${r.name} approved. They can set up now.`); if (ok !== undefined) loadReqs(); }}>Approve</button>
-            <button className="btn sm" onClick={async () => { const ok = await act('bo_decide_join', { p_user: r.user_id, p_approve: false }, 'Declined'); if (ok !== undefined) loadReqs(); }}>Decline</button>
-          </div>
-        </div>
-      ))}
+      <JoinRequests />
 
       <div className="seg" role="tablist">
         <button className={view === 'board' ? 'on' : ''} onClick={() => setView('board')}>Leaderboard</button>
