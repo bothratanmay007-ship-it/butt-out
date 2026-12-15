@@ -1,0 +1,2 @@
+-- Weekly budget (Tue-Mon): bo_calc flows this week's leftovers over days left; bo_week(); bo_day_xp = clean +20 + streaks;
+-- bo_settle_week/bo_settle_weeks: Tuesday payout up to +/-500 by share (from week of 15 Dec 2026); hooked into bo_tick; bo_state adds week. Applied via MCP.

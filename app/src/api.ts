@@ -94,6 +94,7 @@ function demoState(): State {
   const vape = typeof location !== 'undefined' && location.search.includes('vape');
   return {
     member: true, today, now: new Date().toISOString(),
+    week: { week_start: today, week_end: today, budget: 59.5, used: 22, left: 37.5, days_left: 4, flow: 0.6 },
     habit: vape ? { kind: 'vape' as const, level: 62, level_at: iso(60 * 20), checked_today: false } : { kind: 'cig' as const, level: null, level_at: null, checked_today: false },
     me: { id: ME, name: 'You', avatar: 'av:0', is_admin: true, sound: true, tutorial_done: false, goal_name: 'Goa trip', goal_amount: 25000, joined_at: iso(60 * 24 * 40) },
     invite_code: 'demo',

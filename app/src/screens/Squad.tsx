@@ -70,11 +70,15 @@ export default function Squad() {
       {why && (
         <Sheet title="How points work" onClose={() => setWhy(false)}>
           <p className="small" style={{ marginTop: -4 }}>Built so the same effort scores the same for everyone, whether you started at 5 a day or 25, and so points come from showing up every day, not from tapping more.</p>
-          <div className="card" style={{ background: 'var(--card2)' }}><b>Every day (the big one)</b>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Every week (the big one)</b>
             <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
-              <li>Under your allowance: up to <b>+100</b>, by the share you didn’t smoke. Half your allowance left = +50. A zero day = +100.</li>
-              <li>Within your allowance: <b>+20</b> clean-day bonus.</li>
-              <li>Over: down to <b>−100</b>, by how far over you went.</li>
+              <li>Your week runs Tuesday to Monday. Your budget = 7 days of your allowance.</li>
+              <li>Smoke less on a day and the rest of the week gets more. Go over and the rest gets less.</li>
+              <li>Every Tuesday, what’s left turns into XP: up to <b>+500</b>, by the share left. Half your budget left = +250. Over budget: down to <b>−500</b>.</li>
+            </ul></div>
+          <div className="card" style={{ background: 'var(--card2)' }}><b>Every day</b>
+            <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0', lineHeight: 1.6 }}>
+              <li>Within today’s number: <b>+20</b> clean-day bonus.</li>
               <li>Streaks of clean days: +30 at 3, +100 at 7, +500 at 30, +2,000 at 100.</li>
             </ul></div>
           <div className="card" style={{ background: 'var(--card2)' }}><b>Once a day, max</b>

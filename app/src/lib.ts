@@ -53,6 +53,7 @@ export type State = {
   cravings_today: number; games_today: number; daily: Daily; notifications: Notif[];
   unconfirmed?: { day: string; allowance: number }[];
   habit?: { kind: 'cig' | 'vape'; level: number | null; level_at: string | null; checked_today: boolean };
+  week?: { week_start: string; week_end: string; budget: number; used: number; left: number; days_left: number; flow: number } | null;
 };
 export type Gate = { member: false; today: string; has_members: boolean };
 
@@ -98,7 +99,7 @@ export const BADGES: Record<string, { label: string; icon: string; how: string }
 export const XP_REASONS: Record<string, string> = {
   under: 'Under allowance', over: 'Over allowance', clean_day: 'Clean day', streak: 'Streak bonus', new_hobby: 'New hobby',
   game: 'Mini-game', craving: 'Beat a craving', activity: 'Group plan', badge: 'Badge', duel_win: 'Duel won',
-  duel_loss: 'Duel lost', quest: 'Weekly quest', session: 'Routine session', habit_streak: 'Routine streak', daily: 'Daily challenge',
+  duel_loss: 'Duel lost', quest: 'Weekly quest', session: 'Routine session', habit_streak: 'Routine streak', daily: 'Daily challenge', week: 'Weekly budget payout',
   quit_set: 'Set a quit date', quit_earlier: 'Pulled quit date in', quit_later: 'Pushed quit date back',
 };
 

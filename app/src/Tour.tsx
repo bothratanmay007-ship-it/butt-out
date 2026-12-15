@@ -5,7 +5,8 @@ import { Phoenix } from './ui';
 export type Step = { tab: Tab; seg?: PlansSeg; target?: string; title: string; text: string; action?: 'loghalf' };
 export const STEPS: Step[] = [
   { tab: 'today', title: 'Welcome to Butt Out', text: 'A quick tour on sample data, so nothing you tap here counts. On a disposable vape? You’ll get one daily check-in instead of tapping +1. Everything else is the same.' },
-  { tab: 'today', target: 'ring', title: 'Today’s allowance', text: 'How much you can have today. Set at 4am from your starting number, your hobby spending and last week. The day runs 4am to 4am.' },
+  { tab: 'today', target: 'ring', title: 'Today’s allowance', text: 'How much you can have today. Set at 4am from your starting number, your hobby spending, and what you saved or overspent earlier this week. The day runs 4am to 4am.' },
+  { tab: 'today', target: 'week', title: 'Your weekly budget', text: 'Weeks run Tuesday to Monday. Smoke less today and the rest of the week gets more. Every Tuesday, what’s left turns into up to +500 XP.' },
   { tab: 'today', target: 'log', title: 'Log every one', text: 'Tap +1 or +½ each time. Vapers: check in once a day with what your vape is at. Honest logging is the whole game. 5 seconds to undo.' },
   { tab: 'today', target: 'loghalf', title: 'Try it', text: 'Tap +½ now. Practice only, it won’t count.', action: 'loghalf' },
   { tab: 'today', target: 'why', title: 'See the maths', text: 'Any day, tap here to see exactly how today’s number was worked out.' },
@@ -18,7 +19,7 @@ export const STEPS: Step[] = [
   { tab: 'play', target: 'daily', title: 'Daily challenge', text: 'A new one every day for the whole squad. Finish it, claim +25 XP.' },
   { tab: 'play', target: 'quest', title: 'Weekly quest', text: 'One target for the whole squad. Hit it and everyone gets +150 XP.' },
   { tab: 'play', target: 'games', title: 'Games and duels', text: 'Quick games, and duels: stake XP on who smokes less over 1, 3 or 7 days. Fair for everyone, because it compares shares of your own allowance.' },
-  { tab: 'squad', target: 'board', title: 'Leaderboard', text: 'Ranked by squad score: points from what you actually do. Under your allowance scores up to 100 a day by share, so a 5-a-day and a 25-a-day smoker compete fairly.' },
+  { tab: 'squad', target: 'board', title: 'Leaderboard', text: 'Ranked by squad score: points from what you actually do. The weekly payout goes by the share of your budget left, so a 5-a-day and a 25-a-day smoker compete fairly.' },
   { tab: 'squad', target: 'howpoints', title: 'How points work', text: 'Every rule in one place: daily points, once-a-day bonuses, streaks, and what counts for your level but not the board.' },
   { tab: 'squad', target: 'invite', title: 'Bring friends', text: 'Share your own invite link. If a friend’s link gets lost they can ask to join, and any member can approve them.' },
   { tab: 'plans', seg: 'plans', target: 'newplan', title: 'One + Add for everything', text: 'A plan like a Google Calendar event (repeat, guests, location, notes, attachments), a one-off buy, or a subscription.' },

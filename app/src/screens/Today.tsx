@@ -117,6 +117,18 @@ export default function Today({ onBell }: { onBell: () => void }) {
         </div>
       </section>
 
+      {s.week && (
+        <section className="card weekcard" data-tour="week">
+          <div className="row between"><b>This week</b><span className="small muted">Tue–Mon · {s.week.days_left} day{s.week.days_left === 1 ? '' : 's'} left</span></div>
+          <div className="qrow" style={{ marginTop: 10 }}><span>{amount(s, Math.max(0, num(s.week.left)))} left of {amount(s, num(s.week.budget))}</span>
+            <b style={{ color: num(s.week.left) < 0 ? 'var(--bad)' : undefined }}>{num(s.week.left) < 0 ? `${amount(s, -num(s.week.left))} over` : `${Math.round(100 * num(s.week.left) / Math.max(1, num(s.week.budget)))}%`}</b></div>
+          <div className="qbar"><i style={{ width: `${Math.max(2, Math.min(100, 100 * Math.max(0, num(s.week.left)) / Math.max(1, num(s.week.budget))))}%`, background: num(s.week.left) < 0 ? 'var(--bad)' : 'var(--good)' }} /></div>
+          <div className="small muted" style={{ marginTop: 8 }}>
+            {num(s.week.flow) > 0.05 ? `+${dec(s.week.flow, 1)} added to each day left from what you saved. ` : num(s.week.flow) < -0.05 ? `${dec(s.week.flow, 1)} off each day left for going over. ` : ''}
+            Tuesday, what’s left turns into up to <b>+500 XP</b>.</div>
+        </section>
+      )}
+
       <QuitCard />
 
       <div className="stats" data-tour="stats">
@@ -219,13 +231,11 @@ export default function Today({ onBell }: { onBell: () => void }) {
           <div className="card math">
             <div className="r"><span>Your daily baseline</span><b>{dec(s.calc.baseline)}</b></div>
             <div className="r"><span>− Hobby spending ({inr(s.year_spend)} ÷ 365 ÷ {inr(s.year.price)})</span><b>−{dec(s.calc.spend_cut)}</b></div>
-            <div className="r"><span>− Payback for extras (last 7 days)</span><b>−{dec(s.calc.payback)}</b></div>
-            <div className="r"><span>+ Bonus from days under</span><b>+{dec(s.calc.bonus, 3)}</b></div>
-            <div className="r"><span>+ Leftover decimals</span><b>{num(s.calc.carry_in) >= 0 ? '+' : ''}{dec(s.calc.carry_in)}</b></div>
+            <div className="r"><span>{num(s.calc.bonus) >= 0 ? '+ Spare from earlier this week, spread over the days left' : '− Over earlier this week, spread over the days left'}</span><b>{num(s.calc.bonus) >= 0 ? '+' : ''}{dec(s.calc.bonus)}</b></div>
             <div className="r total"><span>Exact</span><b>{dec(s.calc.raw)}</b></div>
             <div className="r total"><span>Rounded down to ½</span><b>{half(allowance)}</b></div>
           </div>
-          <p className="small muted">Today’s number is set at midnight. Logging doesn’t change it; a new hobby spend lowers it straight away. What you smoke over comes back off over the next 7 days; what you don’t smoke is spread across the rest of your year.</p>
+          <p className="small muted">Your week runs Tuesday to Monday. Today’s number is set at 4am: your daily share, plus or minus what you saved or overspent earlier this week, spread over the days left. A new hobby spend lowers it straight away. Every Tuesday, what’s left of last week’s budget turns into XP (up to +500).</p>
         </Sheet>
       )}
     </>
