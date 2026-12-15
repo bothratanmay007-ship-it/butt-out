@@ -1,0 +1,3 @@
+-- Partial weeks pay pro-rata (max 500 x days/7); weekly system applies from week starting Tue 8 Dec 2026.
+-- Data fix 15 Dec: removed old under/over XP for 14 Dec and settled that week under the weekly rules. Applied via MCP.
+-- PENDING (server confirmation timed out): bo_resettle_week + hooks in bo_confirm_day / bo_vape_checkin so confirming a past-week day re-pays that week.
